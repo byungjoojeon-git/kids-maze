@@ -9,7 +9,7 @@
 ## 기술 스택과 배포
 - HTML + Canvas/SVG + 순수 JavaScript. **빌드 도구 없음** (꼭 필요할 때만 Vite).
 - 스크립트는 ES 모듈이 아닌 일반 `<script defer>`로, 전역 네임스페이스 `window.Maze`(`M`)에 붙인다. → `file://`로 열어도 동작.
-- 소리: Howler.js (5·6단계에서 추가).
+- 소리: Howler.js(cdnjs, SRI) + Web Audio 합성. 효과음·배경 음악은 지금 모두 앱이 직접 만든 소리.
 - GitHub 저장소 + GitHub Pages(main 브랜치 루트) 배포. 모든 경로는 **상대 경로**(`./`)로 쓴다 — Pages 주소가 `/<저장소이름>/` 아래이기 때문.
 - 홈 화면에 추가 시 전체 화면: `manifest.webmanifest`(display: fullscreen), `apple-mobile-web-app-capable`, `mobile-web-app-capable`.
 - 확대·스크롤·텍스트 선택·길게 누르기 메뉴 차단: `touch-action:none`, `user-select:none`, `-webkit-touch-callout:none`, `gesturestart`/`touchmove`/`dblclick`/`contextmenu` 기본 동작 막기 (`js/app.js`). 스크롤이 필요한 영역만 `.scroll-y` 클래스로 예외.
@@ -58,7 +58,7 @@
 - 효과: 발밑 먼지, 별 반짝임, 도착 색종이.
 
 ## 소리
-- 배경 음악: Howler.js 반복 재생, 저작권 문제없는 음원을 `assets/audio/`에. iOS 정책상 "시작!" 버튼을 누를 때 재생 시작.
+- 배경 음악: 앱이 직접 작곡·합성한 반복곡(부모님 선택, 저작권 문제 없음). 음원 파일로 바꾸려면 `assets/audio/`에 넣고 `js/music.js`의 `BGM_FILE` → Howler.js 반복 재생. iOS 정책상 "시작!" 버튼을 누를 때 재생 시작.
 - 효과음: 이동 "통", 별 "띵", 벽 "뽁", 도착 팡파레. 파일이 없으면 Web Audio 합성음.
 - 칭찬 음성: Web Speech API(ko-KR). 녹음 파일이 있으면 우선 사용(엄마·아빠 목소리).
 - 음성 중에는 배경 음악 볼륨을 잠깐 낮춤(덕킹).
@@ -83,6 +83,7 @@ js/util.js              M.util — 무대 배율, 탭/길게 누르기, 이름 �
 js/art.js               M.art — 직접 그린 SVG (별, 아이콘, 스티커). hero()/rabbit()은 M.rig에 넘긴다
 js/rig.js               M.rig — 부위별 PNG를 맞춰 붙인 여자아이·토끼, 여자아이 상태 머신(idle/walk/bump/cheer/still)
 js/sound.js             M.sound — 효과음(Web Audio 합성 / 파일이면 Howler), 칭찬 음성(녹음 우선, 없으면 Web Speech), iOS 잠금 해제
+js/music.js             M.music — 직접 작곡·합성한 배경 음악(8마디 반복), 음성·팡파레 때 덕킹
 js/confetti.js          M.Confetti — 색종이 캔버스
 js/maze.js              M.maze — 미로 생성(Prim/Kruskal, 순환로), BFS 도착점, 난이도 점수 (그리기와 무관한 순수 로직)
 js/board.js             M.Board — 미로판 캔버스 그리기(길·덤불), 발자국 층, 칸 좌표 계산, 캐릭터 층
@@ -142,7 +143,12 @@ assets/icons, assets/audio
   - [x] 한국어 목소리 고르기(Yuna → Sora → Heami → Google 순), 첫 터치 때 오디오·음성 잠금 해제, 앱이 가려지면 소리 멈춤, 설정(sound.sfx / sound.voice) 꺼지면 안 냄
   - [x] 음성 시작·끝 알림 `M.sound.on('speech', fn)` — 6단계 배경 음악 덕킹에 사용
   - [x] 자동 검사: 효과음 7종 출력 확인(최대 0.32, 찢어짐 없음), 한 판 흐름(톡→안내→뽁→걸음 11번+응원 2번→딩동댕→팡파레→칭찬), 효과음 끄면 무음, 녹음 등록 시 녹음이 대신 재생
-- [ ] 6단계: 배경 음악과 덕킹
+- [x] 6단계: 배경 음악과 덕킹
+  - [x] `M.music`: C장조 100BPM 8마디(C–Am–F–G ×2), 오르골 멜로디 + 마림바 아르페지오 + 부드러운 베이스. OfflineAudioContext로 19.2초를 한 번 만들어 두고 끝 울림을 앞에 겹쳐 이음새 없이 반복
+  - [x] "시작!" 버튼에서 1.5초 동안 서서히 시작, 이후 모든 화면에서 계속. 앱이 가려지면 함께 멈췄다 이어짐
+  - [x] 덕킹: 음성(안내·응원·칭찬) 동안 0.32 → 0.09, 도착 딩동댕·팡파레 동안도 낮춤, 끝나면 서서히 복귀
+  - [x] 설정 `sound.bgm`이 꺼지면 멈춤(`M.music.refresh()`, 7단계 설정 화면에서 호출)
+  - [x] 자동 검사: 이음새 튐 0.0001(보통 소리 변화 최대 0.13), 최대 0.42로 찢어짐 없음, 시작 버튼 후 재생, 안내·팡파레·칭찬 동안 0.09로 낮아졌다 0.32로 복귀, 끄기·다시 켜기
 - [ ] 7단계: 부모 설정 (사진, 이름, 친구, 난이도, 소리)과 저장
 - [ ] 8단계: 스티커 보상, 별·열쇠·문·장애물 규칙, 자동 난이도 조절
 

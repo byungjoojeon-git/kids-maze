@@ -38,6 +38,7 @@
 
       confetti.start();
       M.sound.sfx('fanfare');
+      M.music.duck(2000); // 팡파레 동안 음악을 낮추고, 이어지는 칭찬 음성 동안은 자동으로 낮춤
       clearTimeout(sayTimer);
       // 팡파레가 울린 뒤 칭찬 (녹음이 있으면 엄마·아빠 목소리)
       sayTimer = setTimeout(function () { M.sound.say(M.sound.praiseLine(), { key: 'praise' }); }, 1000);

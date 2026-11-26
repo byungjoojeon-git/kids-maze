@@ -39,9 +39,11 @@
     }
     return ctx;
   }
+  // resume/suspend는 Promise를 돌려준다. 페이지가 닫히는 중이면 실패하는데, 무시해도 된다
+  function quiet(p) { if (p && p.catch) p.catch(function () {}); }
   function ready() {
     var c = audio();
-    if (c && c.state === 'suspended') { try { c.resume(); } catch (_) {} }
+    if (c && c.state === 'suspended') { try { quiet(c.resume()); } catch (_) {} }
     return c && c.state !== 'closed' ? c : null;
   }
 
@@ -238,7 +240,7 @@
     var c = audio();
     if (c && c.state !== 'running') {
       try {
-        c.resume();
+        quiet(c.resume());
         // 아주 짧은 무음을 한 번 재생해야 iOS가 확실히 열린다
         var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
         s.buffer = b; s.connect(c.destination); s.start(0);
@@ -261,8 +263,9 @@
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
     try {
-      if (document.hidden) { stopSpeech(); ctx.suspend(); }
-      else ctx.resume();
+      if (ctx.state === 'closed') return;
+      if (document.hidden) { stopSpeech(); quiet(ctx.suspend()); }
+      else quiet(ctx.resume());
     } catch (_) {}
   });
 

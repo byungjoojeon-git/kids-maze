@@ -32,6 +32,7 @@
       el = root;
       U.onTap(U.$('#start-btn', el), function () {
         M.sound.unlock(); // iOS: 사용자 동작 안에서 소리 허용 받기
+        M.music.start();  // 배경 음악은 이 버튼을 누를 때 시작 (iOS 정책)
         M.app.show('play', { fresh: true });
       });
     },
