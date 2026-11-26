@@ -20,6 +20,7 @@
   <script defer src="js/storage.js"></script>
   <script defer src="js/util.js"></script>
   <script defer src="js/art.js"></script>
+  <script defer src="js/rig.js"></script>
   <script defer src="js/sound.js"></script>
   <script defer src="js/confetti.js"></script>
   <script defer src="js/maze.js"></script>
@@ -43,7 +44,7 @@
     </div>
     <div class="stage"><div class="stage-inner">
       <h1 class="title start-title" id="start-title">미로 탐험</h1>
-      <div class="start-hero breathe" id="start-hero" data-art="hero"></div>
+      <div class="start-hero" id="start-hero" data-art="hero"></div>
       <div class="start-rabbit hop" data-art="rabbit"></div>
       <button type="button" class="btn start-btn" id="start-btn">
         <span class="btn-icon" data-art="play"></span><span>시작!</span>
@@ -103,7 +104,7 @@
     <canvas class="confetti" id="confetti"></canvas>
     <div class="stage"><div class="stage-inner">
       <h1 class="title yay-title" id="yay-title">해냈어!</h1>
-      <div class="yay-hero jump" id="yay-hero"></div>
+      <div class="yay-hero" id="yay-hero"></div>
       <div class="yay-rabbit jump delay" data-art="rabbit" data-art-opts='{"pose":"cheer"}'></div>
       <div class="sticker-card" id="sticker-card">
         <p class="sticker-label">새 스티커!</p>
@@ -134,7 +135,7 @@
         <section class="set-card">
           <h2>아이 사진</h2>
           <div class="set-row">
-            <div class="set-photo" data-art="hero"></div>
+            <div class="set-photo" data-art="hero" data-art-opts='{"pose":"still"}'></div>
             <div>
               <button type="button" class="btn small" disabled>사진 찍기 / 고르기</button>
               <p class="set-note">7단계에서 추가돼요. 사진은 이 기기에만 저장돼요.</p>

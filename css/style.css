@@ -280,8 +280,6 @@ h1, h2, p { margin: 0; }
 .board-hero { left: 0; top: 0; will-change: transform; z-index: 2; }
 .hero-flip, .hero-squash { width: 100%; height: 100%; }
 .hero-squash { transform-origin: 50% 100%; }
-.hero-squash.bump { animation: bump .32s ease-out; }
-.hero-squash.jump { animation: jump .7s ease-in-out infinite; }
 @keyframes bump { 0% { transform: scale(1, 1); } 30% { transform: scale(1.16, .82); } 65% { transform: scale(.93, 1.07); } 100% { transform: scale(1, 1); } }
 #board-area { touch-action: none; }
 
@@ -348,3 +346,30 @@ body.portrait .rotate-hint { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   .rays, .cloud { animation: none; }
 }
+
+/* ===== 캐릭터 (부위별 그림, js/rig.js) ===== */
+.rig { position: relative; height: 100%; width: auto; max-width: 100%; margin: 0 auto; }
+.rig.girl { aspect-ratio: 2 / 3; }
+.rig.rabbit { aspect-ratio: 10 / 13; }
+.rig img, .rig-layer { position: absolute; }
+.rig img { display: block; max-width: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.rig-layer { inset: 0; }
+.rig .rg-body, .rig .rg-sleeve { transform-origin: 50% 0; }
+.rig-photo { position: absolute; border-radius: 50%; overflow: hidden; background: #fddcc4; }
+.rig-photo img { position: static; width: 100%; height: 100%; object-fit: cover; }
+/* 토끼 귀: 평소엔 살랑, 만세일 때 들고 흔들기 */
+.rig.rabbit .rb-ear-l { animation: earL 2.6s ease-in-out infinite; }
+.rig.rabbit .rb-ear-r { animation: earR 2.6s ease-in-out infinite; }
+.rig.rabbit.cheer .rb-ear-l { animation: earCheerL .5s ease-in-out infinite alternate; }
+.rig.rabbit.cheer .rb-ear-r { animation: earCheerR .5s ease-in-out infinite alternate; }
+@keyframes earL { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+@keyframes earR { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-5deg); } }
+@keyframes earCheerL { from { transform: rotate(30deg); } to { transform: rotate(48deg); } }
+@keyframes earCheerR { from { transform: rotate(-30deg); } to { transform: rotate(-48deg); } }
+/* 발밑 먼지 (걸을 때) */
+.board-layer > .dust { width: 0; height: 0; z-index: 1; }
+.dust i { position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: rgba(205, 178, 128, .55); animation: dust .5s ease-out forwards; }
+.dust i:nth-child(1) { --tx: calc(var(--back) - var(--d)); }
+.dust i:nth-child(2) { --tx: var(--back); animation-delay: .04s; }
+.dust i:nth-child(3) { --tx: calc(var(--back) + var(--d)); }
+@keyframes dust { 0% { transform: translate(0, 0) scale(.4); opacity: 1; } 100% { transform: translate(var(--tx), calc(var(--d) * -.9)) scale(1.3); opacity: 0; } }

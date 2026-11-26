@@ -1,9 +1,8 @@
 /* M.art — 직접 그린 SVG 그림 모음. 이모지·외부 캐릭터는 쓰지 않는다.
- * 모든 함수는 SVG 문자열을 돌려준다. */
+ * 모든 함수는 SVG 문자열을 돌려준다(hero·rabbit은 부위별 그림 HTML, js/rig.js). */
 (function () {
   'use strict';
   var M = (window.Maze = window.Maze || {});
-  var uid = 0;
 
   var C = {
     navy: '#23406e', coral: '#ff6f86', coralD: '#d9506a', star: '#ffc93c', starD: '#f2a900',
@@ -23,118 +22,12 @@
     return pts.join(' ');
   }
 
-  /* ---------- 주인공 여자아이 (viewBox 0 0 200 300) ----------
-   * opts.pose: 'stand' | 'cheer'   opts.photo: 원형으로 넣을 이미지 URL */
-  function hero(opts) {
-    opts = opts || {};
-    var id = 'hero' + ++uid;
-    var cheer = opts.pose === 'cheer';
-    var arms = cheer
-      ? '<path d="M70 162 Q38 142 26 104"/><path d="M130 162 Q162 142 174 104"/>'
-      : '<path d="M68 164 Q46 186 40 212"/><path d="M132 164 Q154 186 160 212"/>';
-    var hands = cheer ? [[24, 96], [176, 96]] : [[39, 218], [161, 218]];
-    var face = opts.photo
-      ? '<image href="' + opts.photo + '" x="39" y="27" width="122" height="122" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + 'c)"/>'
-      : defaultFace(id);
-    return (
-      '<svg class="art hero" viewBox="0 0 200 300" aria-hidden="true">' +
-      '<defs><clipPath id="' + id + 'c"><circle cx="100" cy="88" r="61"/></clipPath></defs>' +
-      // 다리와 신발
-      '<g class="legs" stroke="' + C.skin + '" stroke-width="17" stroke-linecap="round" fill="none">' +
-      '<path d="M86 234 V278"/><path d="M114 234 V278"/></g>' +
-      '<ellipse cx="82" cy="283" rx="16" ry="10" fill="' + C.coral + '"/>' +
-      '<ellipse cx="118" cy="283" rx="16" ry="10" fill="' + C.coral + '"/>' +
-      // 원피스
-      '<g class="dress">' +
-      '<path d="M74 150 Q100 140 126 150 L156 236 Q100 258 44 236 Z" fill="' + C.dress + '"/>' +
-      '<path d="M44 236 Q100 258 156 236" stroke="' + C.dressD + '" stroke-width="7" fill="none" stroke-linecap="round"/>' +
-      '<path d="M70 182 Q100 190 130 182" stroke="' + C.dressD + '" stroke-width="6" fill="none" stroke-linecap="round"/>' +
-      '<g fill="#fff" opacity=".75"><circle cx="78" cy="214" r="5"/><circle cx="100" cy="224" r="5"/><circle cx="122" cy="214" r="5"/>' +
-      '<circle cx="90" cy="200" r="4"/><circle cx="112" cy="202" r="4"/><circle cx="66" cy="230" r="4"/><circle cx="134" cy="230" r="4"/></g>' +
-      '<path d="M86 151 Q100 168 114 151" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>' +
-      '</g>' +
-      // 팔 (원피스 바깥쪽으로) + 퍼프 소매
-      '<g class="arms" stroke="' + C.skin + '" stroke-width="15" stroke-linecap="round" fill="none">' + arms + '</g>' +
-      '<circle cx="' + hands[0][0] + '" cy="' + hands[0][1] + '" r="11" fill="' + C.skin + '"/>' +
-      '<circle cx="' + hands[1][0] + '" cy="' + hands[1][1] + '" r="11" fill="' + C.skin + '"/>' +
-      '<ellipse cx="72" cy="160" rx="14" ry="12" fill="' + C.dress + '" stroke="' + C.dressD + '" stroke-width="3"/>' +
-      '<ellipse cx="128" cy="160" rx="14" ry="12" fill="' + C.dress + '" stroke="' + C.dressD + '" stroke-width="3"/>' +
-      // 머리: 코랄 테두리 + 얼굴(사진 또는 기본 얼굴) + 머리핀
-      '<g class="head">' +
-      '<circle cx="100" cy="88" r="69" fill="' + C.coral + '"/>' +
-      '<circle cx="100" cy="88" r="61" fill="' + C.skin + '"/>' +
-      face +
-      '<polygon points="' + starPoints(152, 34, 18, 8.5, 12) + '" fill="' + C.star + '" stroke="' + C.starD + '" stroke-width="3" stroke-linejoin="round"/>' +
-      '<circle cx="148" cy="30" r="3" fill="#fff" opacity=".8"/>' +
-      '</g></svg>'
-    );
-  }
+  /* ---------- 주인공 여자아이·토끼 친구 ----------
+   * 직접 만든 부위별 그림(PNG)을 M.rig가 맞춰 붙이고 움직인다 (js/rig.js).
+   * hero({pose:'stand'|'cheer'|'still', photo})  rabbit({pose:'sit'|'cheer'}) */
+  function hero(opts) { return M.rig.girl(opts); }
+  function rabbit(opts) { return M.rig.rabbit(opts); }
 
-  function defaultFace(id) {
-    return (
-      '<g clip-path="url(#' + id + 'c)">' +
-      '<path d="M36 98 C28 40 70 20 100 22 C132 20 172 40 164 98 C158 72 142 58 126 54 C116 72 94 76 74 66 C62 76 46 82 36 98 Z" fill="' + C.hair + '"/>' +
-      '</g>' +
-      '<ellipse cx="80" cy="99" rx="7.5" ry="9.5" fill="' + C.ink + '"/>' +
-      '<ellipse cx="120" cy="99" rx="7.5" ry="9.5" fill="' + C.ink + '"/>' +
-      '<circle cx="82.5" cy="95" r="2.8" fill="#fff"/><circle cx="122.5" cy="95" r="2.8" fill="#fff"/>' +
-      '<ellipse cx="67" cy="117" rx="10" ry="6" fill="' + C.blush + '" opacity=".65"/>' +
-      '<ellipse cx="133" cy="117" rx="10" ry="6" fill="' + C.blush + '" opacity=".65"/>' +
-      '<path d="M88 118 Q100 136 112 118 Q100 124 88 118 Z" fill="' + C.mouth + '"/>'
-    );
-  }
-
-  /* ---------- 토끼 친구: 분홍 봉제 인형 토끼 (viewBox 0 0 200 260) ----------
-   * 우리가 직접 디자인한 인형: 길게 늘어진 귀, 보송한 분홍 털, 구슬 눈, 꿰맨 코.
-   * 특정 브랜드 제품을 따라 그리지 않는다. */
-  function rabbit(opts) {
-    opts = opts || {};
-    var id = 'bun' + ++uid;
-    var cheer = opts.pose === 'cheer';
-    var fur = 'url(#' + id + 'f)', line = '#e7a3b3', inner = '#fde3ea', stitch = '#c9657e';
-    // 늘어진 귀: 머리 위에서 시작해 양옆으로 축 처진다. cheer일 때는 살짝 들린다.
-    var ears = cheer
-      ? '<path d="M78 86 C56 40 22 34 16 64 C12 86 34 104 70 102 Z"/><path d="M122 86 C144 40 178 34 184 64 C188 86 166 104 130 102 Z"/>'
-      : '<path d="M80 84 C58 70 30 82 22 126 C16 158 30 176 44 170 C58 164 66 120 84 100 Z"/>' +
-        '<path d="M120 84 C142 70 170 82 178 126 C184 158 170 176 156 170 C142 164 134 120 116 100 Z"/>';
-    var earsIn = cheer
-      ? '<path d="M74 90 C56 56 32 52 28 68 C26 82 42 94 66 96 Z"/><path d="M126 90 C144 56 168 52 172 68 C174 82 158 94 134 96 Z"/>'
-      : '<path d="M78 94 C62 88 42 98 36 128 C32 150 40 160 46 156 C54 150 60 122 78 104 Z"/>' +
-        '<path d="M122 94 C138 88 158 98 164 128 C168 150 160 160 154 156 C146 150 140 122 122 104 Z"/>';
-    var arms = cheer
-      ? '<ellipse cx="54" cy="166" rx="14" ry="24" transform="rotate(42 54 166)"/><ellipse cx="146" cy="166" rx="14" ry="24" transform="rotate(-42 146 166)"/>'
-      : '<ellipse cx="62" cy="200" rx="14" ry="22" transform="rotate(16 62 200)"/><ellipse cx="138" cy="200" rx="14" ry="22" transform="rotate(-16 138 200)"/>';
-    return (
-      '<svg class="art rabbit" viewBox="0 0 200 260" aria-hidden="true">' +
-      '<defs><radialGradient id="' + id + 'f" cx="45%" cy="35%" r="70%">' +
-      '<stop offset="0" stop-color="#ffdbe4"/><stop offset=".7" stop-color="#f9bccb"/><stop offset="1" stop-color="#f2a7ba"/>' +
-      '</radialGradient></defs>' +
-      '<g fill="' + fur + '" stroke="' + line + '" stroke-width="3.5" stroke-linejoin="round">' +
-      // 몸(앉은 인형), 발
-      '<ellipse cx="100" cy="204" rx="50" ry="44"/>' +
-      '<ellipse cx="72" cy="244" rx="24" ry="14"/><ellipse cx="128" cy="244" rx="24" ry="14"/>' +
-      arms +
-      // 머리 (살짝 넓적한 인형 머리)
-      '<ellipse cx="100" cy="122" rx="58" ry="52"/>' +
-      ears +
-      '</g>' +
-      '<g fill="' + inner + '">' + earsIn + '</g>' +
-      // 발바닥, 배
-      '<ellipse cx="72" cy="246" rx="11" ry="7" fill="' + inner + '"/><ellipse cx="128" cy="246" rx="11" ry="7" fill="' + inner + '"/>' +
-      '<ellipse cx="100" cy="212" rx="28" ry="24" fill="' + inner + '" opacity=".8"/>' +
-      // 털 결 (보송한 느낌)
-      '<g stroke="#f4b0c0" stroke-width="2" stroke-linecap="round" opacity=".8">' +
-      '<path d="M70 92 l-3 -5 M88 82 l-1 -6 M112 82 l1 -6 M130 92 l3 -5 M58 188 l-5 -2 M142 188 l5 -2"/></g>' +
-      // 구슬 눈
-      '<circle cx="80" cy="124" r="6.5" fill="' + C.ink + '"/><circle cx="120" cy="124" r="6.5" fill="' + C.ink + '"/>' +
-      '<circle cx="82.5" cy="121.5" r="2.2" fill="#fff"/><circle cx="122.5" cy="121.5" r="2.2" fill="#fff"/>' +
-      // 볼
-      '<ellipse cx="66" cy="142" rx="10" ry="6" fill="#ff8fa8" opacity=".45"/><ellipse cx="134" cy="142" rx="10" ry="6" fill="#ff8fa8" opacity=".45"/>' +
-      // 실로 꿰맨 코와 입 (Y 모양)
-      '<path d="M94 136 L106 136 M100 136 V146 M100 146 Q94 152 88 149 M100 146 Q106 152 112 149" stroke="' + stitch + '" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '</svg>'
-    );
-  }
 
   /* ---------- 별 ---------- */
   function star(opts) {

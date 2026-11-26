@@ -70,6 +70,7 @@
 - **개인정보 금지: 아이와 가족의 생년월일, 이름, 사는 곳(주소·동네·지역)은 이 저장소의 어떤 문서·코드·주석·커밋 메시지에도 적지 않는다.** 나이가 필요하면 "만 3세"처럼 날짜 없이 쓴다. 예시 이름이 필요하면 흔한 가상 이름(서윤, 지우 등)만 쓴다. 커밋 전에 `git diff --cached`로 한 번 더 확인한다.
 - 버튼 동작은 `click` 대신 `M.util.onTap`(pointer 이벤트)으로 연결한다. 길게 누르기는 `M.util.onLongPress`.
 - 새 그림은 `js/art.js`에 함수로 추가하고, HTML에서는 `<span data-art="이름">`으로 끼워 넣는다.
+- 캐릭터 그림을 바꿀 때: 원본을 `assets/characters/src/`에 넣고 `tools/cut-parts.ps1`로 자른 뒤, `js/rig.js`의 부위 배치(box·관절)를 전신 그림 위에 겹쳐 보며 맞춘다. 새 파일은 `sw.js` SHELL에 넣고 VERSION을 올린다.
 - 저장 데이터 구조는 `js/storage.js`의 `defaults()`에서만 정의한다. 필드를 추가하면 거기에 기본값을 넣는다.
 
 ## 파일 구조
@@ -79,7 +80,8 @@ manifest.webmanifest    홈 화면 앱 설정
 css/style.css           디자인 토큰, 버튼, 화면별 레이아웃
 js/storage.js           M.store — 안전한 저장(localStorage + 메모리 대체)
 js/util.js              M.util — 무대 배율, 탭/길게 누르기, 이름 조사(아/야)
-js/art.js               M.art — 직접 그린 SVG (주인공, 토끼, 별, 아이콘, 스티커)
+js/art.js               M.art — 직접 그린 SVG (별, 아이콘, 스티커). hero()/rabbit()은 M.rig에 넘긴다
+js/rig.js               M.rig — 부위별 PNG를 맞춰 붙인 여자아이·토끼, 여자아이 상태 머신(idle/walk/bump/cheer/still)
 js/sound.js             M.sound — 음성(현재는 최소한의 Web Speech)
 js/confetti.js          M.Confetti — 색종이 캔버스
 js/maze.js              M.maze — 미로 생성(Prim/Kruskal, 순환로), BFS 도착점, 난이도 점수 (그리기와 무관한 순수 로직)
@@ -90,6 +92,8 @@ js/screens/*.js         화면별 로직 (start, play, celebrate, settings)
 js/app.js               M.app — 화면 전환, 배율 맞추기, 제스처 차단
 tools/make-icons.ps1    앱 아이콘 PNG 생성 (Windows PowerShell)
 tools/serve.ps1         로컬 확인용 정적 서버 (localhost:8080)
+tools/cut-parts.ps1     부품 시트 PNG를 부위별 투명 PNG로 자르기 (+ 사진용 얼굴 구멍)
+assets/characters/      캐릭터 부위 PNG (앱이 씀). src/ 에 원본 그림(전신·부품 시트, 앱은 안 씀)
 assets/icons, assets/audio
 ```
 
@@ -121,14 +125,22 @@ assets/icons, assets/audio
   - [x] 칸 사이 0.2초 ease 이동 + 통통 튐 + 왼쪽이면 좌우 반전, 떠나는 칸에 분홍 발자국(첫 방문 방향)
   - [x] 도착 칸에 닿으면 실제 도착 판정 → 주인공·토끼 점프 → 1.1초 뒤 축하 화면. 기록 `M.lastResult = {size, steps, optimal, bumps, ms}`(8단계 자동 난이도용)
   - [x] 자동 검사: 정답 길 따라 끌기(정확/±25% 흔들림) 도착, 벽 밀기 bump 1회, 탭 1칸, 무작위 손가락 80회 이동 중 벽 통과 0회
-- [ ] 4단계: 부위별 여자아이 캐릭터와 상태별 애니메이션
+- [x] 4단계: 부위별 여자아이 캐릭터와 상태별 애니메이션
+  - [x] 부모님이 그림 AI로 만든 여자아이·분홍 토끼 인형 그림(전신 + 부품 시트)을 부위별 투명 PNG로 잘라 씀 (`tools/cut-parts.ps1`)
+  - [x] 여자아이: 다리 2 · 몸통(원피스) · 머리 · 팔 2 · 소매 덮개. 팔은 어깨(소매 속)를 축으로 돈다. 사진용 머리(얼굴 자리가 뚫린 `girl-photo-frame.png`)도 준비 — 7단계에서 사진을 그 아래에 넣는다
+  - [x] 상태 머신(`M.rig.set`): idle 숨쉬기 / walk 다리 번갈아 들기·팔 흔들기·몸 기우뚱·치마 살랑(계속 걸으면 박자가 이어짐) / bump 찌그러졌다 복귀 / cheer 만세 + 손 흔들기 + 제자리 점프. 좌우 반전·칸 사이 통통 튐은 `M.Player`
+  - [x] 토끼: 몸 + 귀 2(귀가 살랑), 도착하면 귀를 들고 흔들며 점프
+  - [x] 걸을 때 발밑 먼지
+  - [x] 시작·플레이·축하·설정 화면 모두 새 캐릭터, 비율 유지(aspect-ratio). 오프라인 캐시에 그림 추가(sw v4)
+  - [x] 자동 검사: 끌기로 도착(11/11걸음, walk→cheer, 토끼 cheer, 축하 화면 cheer), 벽 밀기 bump 1회 후 idle 복귀, 탭 1칸, 먼지 생성·제거
 - [ ] 5단계: 효과음과 칭찬 음성
 - [ ] 6단계: 배경 음악과 덕킹
 - [ ] 7단계: 부모 설정 (사진, 이름, 친구, 난이도, 소리)과 저장
 - [ ] 8단계: 스티커 보상, 별·열쇠·문·장애물 규칙, 자동 난이도 조절
 
 ### 임시로 들어간 것 (다음 단계에서 교체)
-- 판 위의 주인공은 SVG를 DOM으로 올려 CSS로 통통·찌그러짐만 주는 상태(4단계에서 부위별 애니메이션 캐릭터로 교체). 이동 로직(`M.Player`)은 그대로 쓴다.
+- 별 반짝임 효과는 별이 판에 생기는 8단계에서 넣는다.
+- 앱 아이콘은 아직 예전 그림(make-icons.ps1). 원하면 새 캐릭터로 바꾼다.
 - 미리보기 창이 가려지면 requestAnimationFrame이 멈춰 이동 검사가 안 된다. 검사할 때는 `requestAnimationFrame`을 setTimeout으로 바꿔서 돌린다(아이패드와 무관).
 - 별은 아직 판에 없다(별 개수 0 고정, 8단계 규칙과 함께).
 

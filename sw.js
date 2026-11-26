@@ -3,7 +3,7 @@
  *          → 업데이트는 "다음에 앱을 열 때" 반영된다 (stale-while-revalidate).
  * 글꼴: 한 번 받은 Google Fonts 파일은 계속 저장해 두고 쓴다.
  * 파일을 새로 추가하면 SHELL에 넣고 VERSION을 올린다. */
-var VERSION = 'v3';
+var VERSION = 'v4';
 var CACHE = 'kids-maze-' + VERSION;
 var FONT_CACHE = 'kids-maze-fonts';
 var SHELL = [
@@ -14,6 +14,7 @@ var SHELL = [
   'js/storage.js',
   'js/util.js',
   'js/art.js',
+  'js/rig.js',
   'js/sound.js',
   'js/confetti.js',
   'js/maze.js',
@@ -26,7 +27,17 @@ var SHELL = [
   'js/app.js',
   'assets/icons/apple-touch-icon.png',
   'assets/icons/icon-192.png',
-  'assets/icons/icon-512.png'
+  'assets/icons/icon-512.png',
+  'assets/characters/girl-head.png',
+  'assets/characters/girl-photo-frame.png',
+  'assets/characters/girl-body.png',
+  'assets/characters/girl-arm-l.png',
+  'assets/characters/girl-arm-r.png',
+  'assets/characters/girl-leg-l.png',
+  'assets/characters/girl-leg-r.png',
+  'assets/characters/rabbit-body.png',
+  'assets/characters/rabbit-ear-l.png',
+  'assets/characters/rabbit-ear-r.png'
 ];
 
 self.addEventListener('install', function (event) {

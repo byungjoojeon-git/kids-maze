@@ -6,7 +6,7 @@
  *   - 짧게 탭하면 탭한 쪽으로 한 칸 간다.
  * 이동: 칸 사이를 STEP_MS 동안 ease로 미끄러지듯 이동, 이동 중엔 통통 튄다. 왼쪽으로 가면 좌우 반전.
  * 발자국: 떠나는 칸에 분홍 발자국을 남긴다.
- * 4단계에서 캐릭터 그림이 부위별 캔버스 애니메이션으로 바뀌어도 이 이동 로직은 그대로 쓴다. */
+ * 캐릭터 자세(걷기·부딪힘·만세)는 M.rig 상태 머신이 맡는다(js/rig.js). */
 (function () {
   'use strict';
   var M = (window.Maze = window.Maze || {});
@@ -34,7 +34,7 @@
     var lastBump = 0;
     var stats = null;
 
-    // 요소 구조: el(위치) > flip(좌우 반전) > squash(찌그러짐·점프) > 그림
+    // 요소 구조: el(위치) > flip(좌우 반전) > squash > 부위별 캐릭터(.rig.girl)
     var el = document.createElement('div');
     el.className = 'board-hero';
     var flip = document.createElement('div');
@@ -75,8 +75,24 @@
       anim = { from: { x: cell.x, y: cell.y }, to: to, dir: dir, t0: performance.now() };
       stats.steps++;
       if (finger) finger.steps++;
+      M.rig.set(squash, 'walk', STEP_MS + 90);
+      dust(cell.x, cell.y, d.dx);
       if (opts.onStep) opts.onStep(dir, to);
       return true;
+    }
+
+    /** 발밑 먼지: 떠나는 칸의 발 위치에 작은 구름 세 개가 퍼지며 사라진다 */
+    function dust(x, y, dx) {
+      var f = foot(x, y), c = board.cell;
+      var puff = document.createElement('div');
+      puff.className = 'dust';
+      puff.style.left = f.x + 'px';
+      puff.style.top = f.y + 'px';
+      puff.style.setProperty('--d', (c * 0.13).toFixed(1) + 'px');
+      puff.style.setProperty('--back', (-(dx || 0) * c * 0.12).toFixed(1) + 'px');
+      puff.innerHTML = '<i></i><i></i><i></i>';
+      board.layer.appendChild(puff);
+      setTimeout(function () { if (puff.parentNode) puff.parentNode.removeChild(puff); }, 520);
     }
 
     function bump(dir) {
@@ -84,7 +100,7 @@
       if (now - lastBump < BUMP_GAP) return;
       lastBump = now;
       stats.bumps++;
-      M.util.replayClass(squash, 'bump');
+      M.rig.set(squash, 'bump');
       if (opts.onBump) opts.onBump(dir);
     }
 
@@ -135,7 +151,7 @@
       stats.ms = Math.round(performance.now() - stats.t0);
       stats.optimal = maze.pathLength;
       board.addFootprint(cell.x, cell.y, 'up');
-      squash.classList.add('jump');
+      M.rig.set(squash, 'cheer');
       if (opts.onArrive) opts.onArrive(stats);
     }
 

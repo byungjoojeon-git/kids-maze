@@ -36,7 +36,7 @@
     M.maze.current = maze;
     arriving = false;
     board.render(maze);
-    // 도착 친구 + 주인공 (주인공 그림은 4단계에서 부위별 애니메이션으로 교체)
+    // 도착 친구 + 주인공
     board.layer.innerHTML = '';
     goal = document.createElement('div');
     goal.className = 'board-goal hop';
@@ -85,6 +85,7 @@
           arriving = true;
           goal.classList.remove('hop');
           goal.classList.add('jump');
+          goal.firstChild.classList.add('cheer'); // 토끼도 귀를 들고 만세
           clearTimeout(arriveTimer);
           arriveTimer = setTimeout(function () { M.app.show('celebrate'); }, 1100);
         }
