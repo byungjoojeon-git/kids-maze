@@ -91,7 +91,17 @@
     window.addEventListener('orientationchange', function () { setTimeout(onResize, 300); });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
     document.addEventListener('focusout', function () { setTimeout(onResize, 100); });
+    registerOffline();
     show('start');
+  }
+
+  /* ----- 오프라인 실행 (서비스 워커) -----
+   * 배포(https)에서만 켠다. 로컬 개발 서버에서는 ?sw=1 을 붙였을 때만 켠다(옛 파일이 보이는 혼란 방지). */
+  function registerOffline() {
+    if (!('serviceWorker' in navigator)) return;
+    var isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (location.protocol !== 'https:' && !(isLocal && /[?&]sw=1/.test(location.search))) return;
+    navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 
   M.app = {

@@ -1,0 +1,95 @@
+/* 서비스 워커 — 오프라인 실행.
+ * 앱 파일: 저장된 것을 바로 보여 주고(빠름·오프라인), 뒤에서 새 버전을 받아 둔다
+ *          → 업데이트는 "다음에 앱을 열 때" 반영된다 (stale-while-revalidate).
+ * 글꼴: 한 번 받은 Google Fonts 파일은 계속 저장해 두고 쓴다.
+ * 파일을 새로 추가하면 SHELL에 넣고 VERSION을 올린다. */
+var VERSION = 'v2';
+var CACHE = 'kids-maze-' + VERSION;
+var FONT_CACHE = 'kids-maze-fonts';
+var SHELL = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/style.css',
+  'js/storage.js',
+  'js/util.js',
+  'js/art.js',
+  'js/sound.js',
+  'js/confetti.js',
+  'js/maze.js',
+  'js/board.js',
+  'js/screens/start.js',
+  'js/screens/play.js',
+  'js/screens/celebrate.js',
+  'js/screens/settings.js',
+  'js/app.js',
+  'assets/icons/apple-touch-icon.png',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      // HTTP 캐시를 건너뛰고 서버의 최신 파일로 채운다
+      return cache.addAll(SHELL.map(function (u) { return new Request(u, { cache: 'reload' }); }));
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) {
+        if (k !== CACHE && k !== FONT_CACHE) return caches.delete(k);
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+function isFont(url) {
+  return url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+}
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+
+  if (isFont(url)) {
+    event.respondWith(
+      caches.open(FONT_CACHE).then(function (cache) {
+        return cache.match(req).then(function (hit) {
+          var net = fetch(req).then(function (res) {
+            if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+            return res;
+          }).catch(function () { return hit; });
+          // 글꼴 파일은 바뀌지 않으므로 있으면 그대로, CSS는 뒤에서 갱신
+          return hit || net;
+        });
+      })
+    );
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return;
+
+  var isPage = req.mode === 'navigate';
+  event.respondWith(
+    caches.open(CACHE).then(function (cache) {
+      return cache.match(req, { ignoreSearch: isPage }).then(function (hit) {
+        var net = fetch(req).then(function (res) {
+          if (res && res.ok) cache.put(isPage ? './' : req, res.clone());
+          return res;
+        });
+        if (hit) {
+          event.waitUntil(net.catch(function () {}));
+          return hit;
+        }
+        return net.catch(function () {
+          return isPage ? cache.match('./') : Response.error();
+        });
+      });
+    })
+  );
+});
