@@ -1,0 +1,6 @@
+# 아이 사진·녹음 등 개인 파일은 절대 올리지 않는다
+private/
+*.local.*
+.claude/settings.local.json
+Thumbs.db
+.DS_Store

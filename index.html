@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="미로 탐험">
+  <meta name="theme-color" content="#bfe6ff">
+  <meta name="format-detection" content="telephone=no">
+  <title>미로 탐험</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/util.js"></script>
+  <script defer src="js/art.js"></script>
+  <script defer src="js/sound.js"></script>
+  <script defer src="js/confetti.js"></script>
+  <script defer src="js/screens/start.js"></script>
+  <script defer src="js/screens/play.js"></script>
+  <script defer src="js/screens/celebrate.js"></script>
+  <script defer src="js/screens/settings.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+
+  <!-- 1. 시작 화면 -->
+  <section class="screen" id="screen-start">
+    <div class="bg bg-sky">
+      <span class="cloud c1" data-art="cloud"></span>
+      <span class="cloud c2" data-art="cloud"></span>
+      <span class="cloud c3" data-art="cloud"></span>
+      <span class="hills-wrap" data-art="hills"></span>
+    </div>
+    <div class="stage"><div class="stage-inner">
+      <h1 class="title start-title" id="start-title">미로 탐험</h1>
+      <div class="start-hero breathe" id="start-hero" data-art="hero"></div>
+      <div class="start-rabbit hop" data-art="rabbit"></div>
+      <button type="button" class="btn start-btn" id="start-btn">
+        <span class="btn-icon" data-art="play"></span><span>시작!</span>
+      </button>
+      <div class="sticker-tray" id="sticker-tray"></div>
+      <button type="button" class="gear-btn" data-gear aria-label="부모 설정 (2초 길게 누르기)">
+        <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/></svg>
+        <span class="gear-icon" data-art="gear"></span>
+        <span class="gear-hint">2초 동안 꾹 누르세요</span>
+      </button>
+    </div></div>
+  </section>
+
+  <!-- 2. 미로 플레이 화면 -->
+  <section class="screen" id="screen-play">
+    <div class="bg bg-play"><span class="hills-wrap low" data-art="hills"></span></div>
+    <div class="stage"><div class="stage-inner">
+      <div class="topbar">
+        <button type="button" class="btn round home-btn" id="play-home" aria-label="처음으로">
+          <span class="btn-icon" data-art="home"></span>
+        </button>
+        <div class="dots" id="play-dots"></div>
+        <button type="button" class="gear-btn" data-gear aria-label="부모 설정 (2초 길게 누르기)">
+          <svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/></svg>
+          <span class="gear-icon" data-art="gear"></span>
+          <span class="gear-hint">2초 동안 꾹 누르세요</span>
+        </button>
+      </div>
+
+      <div class="side left">
+        <div class="bubble" id="play-bubble">
+          <span class="bubble-friend" data-art="rabbit"></span>
+          <p class="bubble-text">토끼한테<br>가 보자!</p>
+        </div>
+        <button type="button" class="btn round white say-btn" id="play-say" aria-label="다시 듣기">
+          <span class="btn-icon" data-art="speaker"></span>
+        </button>
+      </div>
+
+      <div class="board-area" id="board-area">
+        <div class="board" id="board">
+          <div class="board-grid"></div>
+          <div class="board-hero" data-art="hero"></div>
+          <div class="board-goal hop" id="board-goal" data-art="rabbit"></div>
+        </div>
+      </div>
+
+      <div class="side right">
+        <div class="star-card">
+          <span class="star-big" data-art="star"></span>
+          <span class="star-count" id="play-stars">0</span>
+        </div>
+        <button type="button" class="btn white new-btn" id="play-new" aria-label="새 미로">
+          <span class="btn-icon big" data-art="newMaze"></span>
+        </button>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 3. 도착 축하 화면 -->
+  <section class="screen" id="screen-celebrate">
+    <div class="bg bg-yay"><div class="rays"></div></div>
+    <canvas class="confetti" id="confetti"></canvas>
+    <div class="stage"><div class="stage-inner">
+      <h1 class="title yay-title" id="yay-title">해냈어!</h1>
+      <div class="yay-hero jump" id="yay-hero"></div>
+      <div class="yay-rabbit jump delay" data-art="rabbit" data-art-opts='{"pose":"cheer"}'></div>
+      <div class="sticker-card" id="sticker-card">
+        <p class="sticker-label">새 스티커!</p>
+        <div class="sticker-new" id="sticker-new"></div>
+      </div>
+      <div class="yay-buttons">
+        <button type="button" class="btn white" id="yay-again">
+          <span class="btn-icon" data-art="again"></span><span>한 번 더</span>
+        </button>
+        <button type="button" class="btn" id="yay-next">
+          <span>다음 미로</span><span class="btn-icon" data-art="next"></span>
+        </button>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 4. 부모 설정 화면 -->
+  <section class="screen" id="screen-settings">
+    <div class="bg bg-settings"></div>
+    <div class="stage"><div class="stage-inner">
+      <header class="set-head">
+        <h1 class="title set-title">부모 설정</h1>
+        <button type="button" class="btn round white" id="set-close" aria-label="닫기">
+          <span class="btn-icon" data-art="close"></span>
+        </button>
+      </header>
+      <div class="set-grid">
+        <section class="set-card">
+          <h2>아이 사진</h2>
+          <div class="set-row">
+            <div class="set-photo" data-art="hero"></div>
+            <div>
+              <button type="button" class="btn small" disabled>사진 찍기 / 고르기</button>
+              <p class="set-note">7단계에서 추가돼요. 사진은 이 기기에만 저장돼요.</p>
+            </div>
+          </div>
+        </section>
+        <section class="set-card">
+          <h2>이름</h2>
+          <input class="set-input" id="set-name" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="아이 이름">
+          <p class="set-preview">미리 보기: <b id="set-name-preview">해냈어!</b></p>
+        </section>
+        <section class="set-card">
+          <h2>도착 친구</h2>
+          <div class="set-row friends">
+            <span class="friend on" data-art="rabbit"></span>
+            <span class="friend soon">곰돌이</span>
+            <span class="friend soon">케이크</span>
+            <span class="friend soon">엄마·아빠</span>
+          </div>
+          <p class="set-note">토끼 외 친구는 7단계에서 추가돼요.</p>
+        </section>
+        <section class="set-card">
+          <h2>미로 크기</h2>
+          <p class="set-note">자동(추천) / 수동 선택 — 7단계에서 추가돼요.</p>
+          <h2>소리</h2>
+          <p class="set-note">칭찬 음성 · 효과음 · 배경 음악 — 7단계에서 추가돼요.</p>
+        </section>
+      </div>
+      <p class="set-foot" id="set-foot"></p>
+    </div></div>
+  </section>
+
+  <!-- 세로 화면 안내 -->
+  <div class="rotate-hint" id="rotate-hint"><span data-art="rotateDevice"></span></div>
+
+</body>
+</html>

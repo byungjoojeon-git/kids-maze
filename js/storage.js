@@ -1,0 +1,62 @@
+/* M.store — 안전한 저장소.
+ * localStorage가 막혀 있거나(사생활 보호 모드, 용량 초과) 실패해도
+ * 메모리에 든 값으로 앱은 계속 동작한다. */
+(function () {
+  'use strict';
+  var M = (window.Maze = window.Maze || {});
+  var KEY = 'kidsMaze.v1';
+
+  function defaults() {
+    return {
+      name: '',                 // 아이 이름 (기기에만 저장)
+      friend: 'rabbit',         // 도착 친구: rabbit | bear | cake | parents
+      stickers: [],             // 모은 스티커 종류 id 목록
+      round: 0,                 // 지금 묶음(5판)에서 끝낸 판 수 0~5
+      cleared: 0,               // 지금까지 끝낸 미로 수
+      sound: { voice: true, sfx: true, bgm: true },
+      size: { mode: 'auto', manual: 6 }
+    };
+  }
+
+  // b의 값을 a의 구조에 맞춰 덮어쓴다(모르는 키·타입이 다른 값은 무시).
+  function merge(a, b) {
+    if (!b || typeof b !== 'object') return a;
+    Object.keys(a).forEach(function (k) {
+      if (!(k in b)) return;
+      var av = a[k], bv = b[k];
+      if (av && typeof av === 'object' && !Array.isArray(av)) merge(av, bv);
+      else if (Array.isArray(av)) { if (Array.isArray(bv)) a[k] = bv.slice(); }
+      else if (typeof bv === typeof av) a[k] = bv;
+    });
+    return a;
+  }
+
+  var persistent = true;
+  var data = defaults();
+  try {
+    var raw = window.localStorage.getItem(KEY);
+    if (raw) merge(data, JSON.parse(raw));
+  } catch (e) {
+    persistent = false;
+  }
+
+  function save() {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(data));
+      persistent = true;
+    } catch (e) {
+      persistent = false;
+    }
+  }
+
+  M.store = {
+    get data() { return data; },
+    get persistent() { return persistent; },
+    /** fn(data)로 값을 바꾸고 저장한다. */
+    update: function (fn) {
+      try { fn(data); } finally { save(); }
+      return data;
+    },
+    reset: function () { data = defaults(); save(); }
+  };
+})();
