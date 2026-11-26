@@ -82,30 +82,54 @@
     });
   }
 
-  var rendering = null;
-  function render() {
-    if (rendering) return rendering;
-    rendering = new Promise(function (resolve, reject) {
+  /* 오프라인으로 곡을 만든다. 브라우저마다 되는 샘플레이트가 달라 22050 → 44100 → 48000 순으로 시도하고,
+   * 끝나지 않으면(일부 iOS) 8초 뒤 다음 방식으로 넘어간다. 결과: { data: Float32Array, rate } */
+  var rendering = null, status = '준비 전';
+  function renderAt(rate) {
+    return new Promise(function (resolve, reject) {
       var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      if (!OAC) return reject(new Error('no OfflineAudioContext'));
-      var len = Math.ceil((LOOP_SEC + TAIL) * RATE);
-      var oc = new OAC(1, len, RATE);
+      if (!OAC) return reject(new Error('OfflineAudioContext 없음'));
+      var len = Math.ceil((LOOP_SEC + TAIL) * rate);
+      var oc = new OAC(1, len, rate);
       var mix = oc.createGain();
       mix.gain.value = 0.9;
       mix.connect(oc.destination);
       compose(oc, mix);
+      var finished = false;
       var done = function (buf) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
         // 끝의 울림(TAIL)을 앞쪽에 더해 이음새 없이 반복되게
-        var L = Math.round(LOOP_SEC * RATE);
+        var L = Math.round(LOOP_SEC * rate);
         var src = buf.getChannelData(0);
         var data = new Float32Array(L);
         data.set(src.subarray(0, L));
         for (var i = L; i < src.length; i++) data[i - L] += src[i];
-        resolve(data);
+        resolve({ data: data, rate: rate });
       };
+      var timer = setTimeout(function () { if (!finished) { finished = true; reject(new Error('시간 초과')); } }, 8000);
       oc.oncomplete = function (e) { done(e.renderedBuffer); };
       var p = oc.startRendering();
-      if (p && p.then) p.then(function () {}, reject); // oncomplete가 처리
+      if (p && p.then) p.then(done, function (err) { if (!finished) { finished = true; clearTimeout(timer); reject(err); } });
+    });
+  }
+  function render() {
+    if (rendering) return rendering;
+    status = '만드는 중';
+    var rates = [RATE, 44100, 48000], k = 0;
+    rendering = new Promise(function (resolve, reject) {
+      (function next(lastErr) {
+        if (k >= rates.length) {
+          status = '만들기 실패: ' + (lastErr && lastErr.message);
+          rendering = null; // 다음에 다시 시도할 수 있게
+          return reject(lastErr);
+        }
+        var rate = rates[k++];
+        try {
+          renderAt(rate).then(function (r) { status = '준비됨(' + r.rate + ')'; resolve(r); }, next);
+        } catch (e) { next(e); }
+      })();
     });
     return rendering;
   }
@@ -132,23 +156,29 @@
 
   function startSynth() {
     var c = M.sound.context;
-    if (!c) return;
-    render().then(function (data) {
+    if (!c) { status = '오디오 없음'; return; }
+    render().then(function (r) {
       if (!wanted || source) return;
-      var buf = c.createBuffer(1, data.length, RATE);
-      if (buf.copyToChannel) buf.copyToChannel(data, 0);
-      else buf.getChannelData(0).set(data);
-      gain = gain || c.createGain();
-      gain.connect(c.destination);
-      gain.gain.cancelScheduledValues(c.currentTime);
-      gain.gain.setValueAtTime(0.0001, c.currentTime);
-      gain.gain.exponentialRampToValueAtTime(target(), c.currentTime + FADE_IN);
-      source = c.createBufferSource();
-      source.buffer = buf;
-      source.loop = true;
-      source.connect(gain);
-      source.start(c.currentTime + 0.05);
-    }, function () { /* 만들 수 없는 브라우저면 음악 없이 */ });
+      try {
+        var buf = c.createBuffer(1, r.data.length, r.rate);
+        if (buf.copyToChannel) buf.copyToChannel(r.data, 0);
+        else buf.getChannelData(0).set(r.data);
+        gain = gain || c.createGain();
+        gain.connect(c.destination);
+        gain.gain.cancelScheduledValues(c.currentTime);
+        gain.gain.setValueAtTime(0.0001, c.currentTime);
+        gain.gain.exponentialRampToValueAtTime(target(), c.currentTime + FADE_IN);
+        source = c.createBufferSource();
+        source.buffer = buf;
+        source.loop = true;
+        source.connect(gain);
+        source.start(c.currentTime + 0.05);
+        status = '재생 중(' + r.rate + ')';
+      } catch (e) {
+        source = null;
+        status = '재생 실패: ' + e.message;
+      }
+    }, function () { /* 만들 수 없는 브라우저면 음악 없이 (status에 이유) */ });
   }
 
   function start() {
@@ -175,6 +205,18 @@
       } catch (_) {}
       source = null;
     }
+    status = '멈춤';
+  }
+
+  // "시작!" 때 음악이 못 켜졌으면(만드는 중 실패 등) 다음 터치 때 다시 시도
+  var lastRetry = 0;
+  document.addEventListener('touchend', retry, true);
+  document.addEventListener('pointerup', retry, true);
+  function retry() {
+    var now = performance.now();
+    if (!wanted || source || howl || !enabled() || now - lastRetry < 3000) return;
+    lastRetry = now;
+    startSynth();
   }
 
   /** 잠깐 음악을 낮춘다(팡파레 등) */
@@ -200,6 +242,7 @@
       else if (wanted) start();
     },
     get playing() { return !!(source || howl); },
+    get status() { return enabled() ? (howl ? '파일 재생 중' : status) : '꺼짐(설정)'; },
     get level() { return howl ? howl.volume() : gain ? gain.gain.value : 0; },
     LOOP_SEC: LOOP_SEC,
     _render: render // 검사용

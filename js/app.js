@@ -5,6 +5,7 @@
   var U = M.util;
   var current = null;
   var screens = {};
+  M.VERSION = 'v7'; // sw.js의 VERSION과 같이 올린다 (부모 설정 화면 아래에 보임)
 
   /* ----- 확대·스크롤·선택·길게 누르기 메뉴 막기 ----- */
   function guardGestures() {
