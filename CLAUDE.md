@@ -13,6 +13,9 @@
 - GitHub 저장소 + GitHub Pages(main 브랜치 루트) 배포. 모든 경로는 **상대 경로**(`./`)로 쓴다 — Pages 주소가 `/<저장소이름>/` 아래이기 때문.
 - 홈 화면에 추가 시 전체 화면: `manifest.webmanifest`(display: fullscreen), `apple-mobile-web-app-capable`, `mobile-web-app-capable`.
 - 확대·스크롤·텍스트 선택·길게 누르기 메뉴 차단: `touch-action:none`, `user-select:none`, `-webkit-touch-callout:none`, `gesturestart`/`touchmove`/`dblclick`/`contextmenu` 기본 동작 막기 (`js/app.js`). 스크롤이 필요한 영역만 `.scroll-y` 클래스로 예외.
+- **오프라인 실행**: `sw.js`(서비스 워커). 앱 파일은 저장본을 먼저 보여 주고 뒤에서 새 버전을 받아 둔다 → 업데이트는 **다음 실행 때** 반영. Google Fonts는 한 번 받으면 계속 저장본 사용. 배포(https)에서만 등록되고, 로컬 서버에서는 `?sw=1`일 때만 등록된다.
+  - **새 파일을 추가하면 `sw.js`의 `SHELL`에 넣고 `VERSION`을 올린다.**
+  - 외부 라이브러리(Howler.js 등)와 음원은 CDN이 아니라 저장소 안에 넣어 오프라인에서도 동작하게 한다.
 - 저장: `js/storage.js`의 `M.store`. localStorage가 실패해도 메모리로 계속 동작한다. 사진은 7단계에서 IndexedDB(실패 시 localStorage의 작은 dataURL).
 
 ## 화면 구성 (4개)
@@ -33,7 +36,7 @@
 ## 레이아웃 방식
 - 각 `.screen`은 화면 전체를 덮는 배경(full-bleed)이고, 그 안의 `.stage`(1180×820)를 `--s = min(가로/1180, 세로/820)` 배율로 가운데 정렬해 확대/축소한다.
 - 모든 크기·좌표는 **무대 좌표(1180×820)** 로 생각한다. 손가락 좌표 → 무대 좌표 변환은 `M.util.toStage(clientX, clientY)`.
-- 플레이 화면의 미로판 영역(무대 좌표): 대략 x 250~940, y 104~810. 칸 크기는 이 영역에 맞춰 자동 계산, 최소 60px.
+- 플레이 화면의 미로판 영역(무대 좌표): x 214~966, y 68~814 (752×746). 12×12에서도 칸이 60px가 되도록 잡은 크기라 **좌우 패널(폭 186)과 위쪽 진행 점의 위치를 함부로 키우지 않는다.** 칸 크기는 자동(60~112px), 벽 두께 = 칸의 20%(최소 12px).
 - 세로로 들면 "가로로 돌려 주세요" 그림 안내가 뜬다(글자 입력 중엔 숨김).
 
 ## 미로와 난이도
@@ -78,6 +81,9 @@ js/util.js              M.util — 무대 배율, 탭/길게 누르기, 이름 �
 js/art.js               M.art — 직접 그린 SVG (주인공, 토끼, 별, 아이콘, 스티커)
 js/sound.js             M.sound — 음성(현재는 최소한의 Web Speech)
 js/confetti.js          M.Confetti — 색종이 캔버스
+js/maze.js              M.maze — 미로 생성(Prim/Kruskal, 순환로), BFS 도착점, 난이도 점수 (그리기와 무관한 순수 로직)
+js/board.js             M.Board — 미로판 캔버스 그리기(길·덤불), 칸 좌표 계산, 캐릭터 층
+sw.js                   서비스 워커 — 오프라인 실행
 js/screens/*.js         화면별 로직 (start, play, celebrate, settings)
 js/app.js               M.app — 화면 전환, 배율 맞추기, 제스처 차단
 tools/make-icons.ps1    앱 아이콘 PNG 생성 (Windows PowerShell)
@@ -99,7 +105,13 @@ assets/icons, assets/audio
   - [x] 안전한 저장, 이름 입력과 아/야 조사, 진행 점 5개, 스티커 줄(임시 보상)
   - [x] 앱 아이콘, manifest, `.nojekyll`
   - [x] GitHub 저장소 생성·푸시·Pages 켜기 — https://github.com/byungjoojeon-git/kids-maze → https://byungjoojeon-git.github.io/kids-maze/
-- [ ] 2단계: 미로 생성 (Prim/Kruskal, BFS 도착점, 난이도 점수)과 그리기
+  - [x] 오프라인 실행 (서비스 워커) — 서버를 끈 상태에서 앱·미로·글꼴이 뜨는 것 확인
+- [x] 2단계: 미로 생성 (Prim/Kruskal, BFS 도착점, 난이도 점수)과 그리기
+  - [x] `M.maze.generate/pick` — seed가 같으면 같은 미로("한 번 더"), 후보 7개 중 목표 난이도(target 0~1)에 맞는 것 선택
+  - [x] 벽 비트(N1 E2 S4 W8), `canMove(x,y,'up'|'right'|'down'|'left')` — 3단계 이동 판정에 사용
+  - [x] 단계(level 0~6) → 6×6~12×12, 부모 수동 크기(`size.mode='manual'`)도 반영
+  - [x] 덤불 벽(그림자·잎 하이라이트), 길 테두리, 출발(분홍)·도착(노란 점선) 자리 표시
+  - [x] 자동 검사: 6~12 크기 × 두 알고리즘 × 순환로 유무 560개 — 모든 칸 연결, 트리(순환로 없을 때), 도착점=최원점, 경로 연결, 재현성 통과
 - [ ] 3단계: 손가락 끌기 조작, 칸 사이 부드러운 이동, 발자국
 - [ ] 4단계: 부위별 여자아이 캐릭터와 상태별 애니메이션
 - [ ] 5단계: 효과음과 칭찬 음성
@@ -108,8 +120,12 @@ assets/icons, assets/audio
 - [ ] 8단계: 스티커 보상, 별·열쇠·문·장애물 규칙, 자동 난이도 조절
 
 ### 임시로 들어간 것 (다음 단계에서 교체)
-- 플레이 화면의 미로판은 격자만 있는 임시판. **토끼를 탭하면 축하 화면으로 간다**(2·3단계에서 실제 도착 판정으로 교체).
-- "새 미로" 버튼은 판을 흔들기만 한다(2단계에서 새 미로 생성).
+- **도착 지점의 토끼를 탭하면 축하 화면으로 간다**(3단계에서 실제 도착 판정으로 교체).
+- 판 위의 주인공·토끼는 SVG를 DOM으로 올려 둔 것(4단계에서 부위별 애니메이션 캐릭터로 교체).
+- 별은 아직 판에 없다(별 개수 0 고정, 8단계 규칙과 함께).
+
+### 시험용 주소 옵션 (부모·개발용)
+`?size=12` 크기 고정, `?algo=kruskal`, `?loops=0.1` 순환로, `?seed=123` 같은 미로, `?target=0`(쉬운 후보)~`1`(어려운 후보), `?sw=1` 로컬에서 오프라인 기능 켜기. 콘솔에 `[maze] 12x12 prim seed=… path=… deadEnds=… score=…`가 찍힌다.
 - 음성은 `M.sound.say()`의 최소 구현(5단계에서 음성 선택·녹음 파일·칭찬 문구 다양화).
 - 축하 화면에서 스티커를 순서대로 하나씩 준다(8단계에서 실제 보상 규칙).
 - 부모 설정은 이름만 동작하고 나머지 항목은 자리만 있다(7단계).
