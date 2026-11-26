@@ -18,9 +18,11 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <script defer src="js/storage.js"></script>
+  <script defer src="js/media.js"></script>
   <script defer src="js/util.js"></script>
   <script defer src="js/art.js"></script>
   <script defer src="js/rig.js"></script>
+  <script defer src="js/crop.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js" integrity="sha512-xi/RZRIF/S0hJ+yJJYuZ5yk6/8pCiRlEXZzoguSMl+vk2i3m6UjUO/WcZ11blRL/O+rnj94JRGwt/CHbc9+6EA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script defer src="js/sound.js"></script>
   <script defer src="js/confetti.js"></script>
@@ -46,7 +48,7 @@
     <div class="stage"><div class="stage-inner">
       <h1 class="title start-title" id="start-title">미로 탐험</h1>
       <div class="start-hero" id="start-hero" data-art="hero"></div>
-      <div class="start-rabbit hop" data-art="rabbit"></div>
+      <div class="start-rabbit hop" data-art="friend"></div>
       <button type="button" class="btn start-btn" id="start-btn">
         <span class="btn-icon" data-art="play"></span><span>시작!</span>
       </button>
@@ -77,7 +79,7 @@
 
       <div class="side left">
         <div class="bubble" id="play-bubble">
-          <span class="bubble-friend" data-art="rabbit"></span>
+          <span class="bubble-friend" data-art="friend"></span>
           <p class="bubble-text">토끼한테<br>가 보자!</p>
         </div>
         <button type="button" class="btn round white say-btn" id="play-say" aria-label="다시 듣기">
@@ -106,7 +108,7 @@
     <div class="stage"><div class="stage-inner">
       <h1 class="title yay-title" id="yay-title">해냈어!</h1>
       <div class="yay-hero" id="yay-hero"></div>
-      <div class="yay-rabbit jump delay" data-art="rabbit" data-art-opts='{"pose":"cheer"}'></div>
+      <div class="yay-rabbit jump delay" data-art="friend" data-art-opts='{"pose":"cheer"}'></div>
       <div class="sticker-card" id="sticker-card">
         <p class="sticker-label">새 스티커!</p>
         <div class="sticker-new" id="sticker-new"></div>
@@ -122,49 +124,139 @@
     </div></div>
   </section>
 
-  <!-- 4. 부모 설정 화면 -->
+  <!-- 4. 부모 설정 화면: 탭 5개 (아이 / 친구 / 미로 / 소리 / 관리) -->
   <section class="screen" id="screen-settings">
     <div class="bg bg-settings"></div>
     <div class="stage"><div class="stage-inner">
       <header class="set-head">
         <h1 class="title set-title">부모 설정</h1>
+        <nav class="set-tabs" id="set-tabs">
+          <button type="button" class="set-tab on" data-tab="kid">아이</button>
+          <button type="button" class="set-tab" data-tab="friend">친구</button>
+          <button type="button" class="set-tab" data-tab="maze">미로</button>
+          <button type="button" class="set-tab" data-tab="sound">소리</button>
+          <button type="button" class="set-tab" data-tab="manage">관리</button>
+        </nav>
         <button type="button" class="btn round white" id="set-close" aria-label="닫기">
           <span class="btn-icon" data-art="close"></span>
         </button>
       </header>
-      <div class="set-grid">
-        <section class="set-card">
-          <h2>아이 사진</h2>
-          <div class="set-row">
-            <div class="set-photo" data-art="hero" data-art-opts='{"pose":"still"}'></div>
-            <div>
-              <button type="button" class="btn small" disabled>사진 찍기 / 고르기</button>
-              <p class="set-note">7단계에서 추가돼요. 사진은 이 기기에만 저장돼요.</p>
+
+      <!-- 아이: 사진, 이름, 원피스 색 -->
+      <div class="set-panel on" data-panel="kid">
+        <div class="set-hero" id="set-hero"></div>
+        <div class="set-col">
+          <section class="set-card">
+            <h2>아이 사진</h2>
+            <div class="set-row">
+              <label class="btn small" for="set-photo-file">사진 고르기</label>
+              <button type="button" class="btn small white" id="set-photo-del">사진 지우기</button>
             </div>
-          </div>
-        </section>
-        <section class="set-card">
-          <h2>이름</h2>
-          <input class="set-input" id="set-name" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="아이 이름">
-          <p class="set-preview">미리 보기: <b id="set-name-preview">해냈어!</b></p>
-        </section>
-        <section class="set-card">
-          <h2>도착 친구</h2>
-          <div class="set-row friends">
-            <span class="friend on" data-art="rabbit"></span>
-            <span class="friend soon">곰돌이</span>
-            <span class="friend soon">케이크</span>
-            <span class="friend soon">엄마·아빠</span>
-          </div>
-          <p class="set-note">토끼 외 친구는 7단계에서 추가돼요.</p>
-        </section>
-        <section class="set-card">
-          <h2>미로 크기</h2>
-          <p class="set-note">자동(추천) / 수동 선택 — 7단계에서 추가돼요.</p>
-          <h2>소리</h2>
-          <p class="set-note">칭찬 음성 · 효과음 · 배경 음악 — 7단계에서 추가돼요.</p>
-        </section>
+            <p class="set-note">사진은 이 아이패드에만 저장돼요. 인터넷에 올라가지 않아요.</p>
+            <input type="file" accept="image/*" id="set-photo-file" class="set-file">
+          </section>
+          <section class="set-card">
+            <h2>이름</h2>
+            <input class="set-input" id="set-name" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="아이 이름">
+            <p class="set-preview">미리 보기: <b id="set-name-preview">해냈어!</b></p>
+          </section>
+          <section class="set-card">
+            <h2>원피스 색</h2>
+            <div class="set-row swatches" id="set-dress">
+              <button type="button" class="swatch" data-dress="blue" style="--c:#84c7f0" aria-label="파랑"></button>
+              <button type="button" class="swatch" data-dress="pink" style="--c:#f387ac" aria-label="분홍"></button>
+              <button type="button" class="swatch" data-dress="yellow" style="--c:#f2d27a" aria-label="노랑"></button>
+              <button type="button" class="swatch" data-dress="purple" style="--c:#b98af0" aria-label="보라"></button>
+            </div>
+          </section>
+        </div>
       </div>
+
+      <!-- 친구: 도착점에서 기다리는 친구 -->
+      <div class="set-panel" data-panel="friend">
+        <div class="set-friends" id="set-friends">
+          <button type="button" class="friend-tile" data-friend="rabbit"><span class="ft-art"></span><b>토끼</b></button>
+          <button type="button" class="friend-tile" data-friend="bear"><span class="ft-art"></span><b>곰돌이</b><i>그림 준비 중</i></button>
+          <button type="button" class="friend-tile" data-friend="cake"><span class="ft-art"></span><b>생일 케이크</b><i>그림 준비 중</i></button>
+          <button type="button" class="friend-tile" data-friend="parents"><span class="ft-art"></span><b>엄마·아빠</b><i>사진을 넣어 주세요</i></button>
+        </div>
+        <div class="set-row center">
+          <label class="btn small" for="set-parents-file" id="set-parents-btn">엄마·아빠 사진 넣기</label>
+          <button type="button" class="btn small white" id="set-parents-del">엄마·아빠 사진 지우기</button>
+          <input type="file" accept="image/*" id="set-parents-file" class="set-file">
+        </div>
+        <p class="set-note center">도착점에서 기다리는 친구예요. 말풍선과 안내 말도 친구에 맞게 바뀌어요.</p>
+      </div>
+
+      <!-- 미로: 크기, 모양, 돌아가는 길, 손가락 감도 -->
+      <div class="set-panel" data-panel="maze">
+        <div class="set-line"><h2>미로 크기</h2>
+          <div class="chips" id="set-size">
+            <button type="button" class="chip wide" data-size="auto">자동</button>
+            <button type="button" class="chip" data-size="6">6</button><button type="button" class="chip" data-size="7">7</button>
+            <button type="button" class="chip" data-size="8">8</button><button type="button" class="chip" data-size="9">9</button>
+            <button type="button" class="chip" data-size="10">10</button><button type="button" class="chip" data-size="11">11</button>
+            <button type="button" class="chip" data-size="12">12</button>
+          </div>
+        </div>
+        <div class="set-line"><h2>미로 모양</h2>
+          <div class="chips" id="set-algo">
+            <button type="button" class="chip wide" data-algo="prim">짧은 길 · 갈림길 많이</button>
+            <button type="button" class="chip wide" data-algo="kruskal">중간</button>
+            <button type="button" class="chip wide" data-algo="dfs">긴 길 · 갈림길 적게</button>
+          </div>
+        </div>
+        <div class="set-line"><h2>돌아가는 길</h2>
+          <div class="chips" id="set-loops">
+            <button type="button" class="chip wide" data-loops="0">없음</button>
+            <button type="button" class="chip wide" data-loops="0.08">조금</button>
+            <button type="button" class="chip wide" data-loops="0.18">많이</button>
+          </div>
+        </div>
+        <div class="set-line"><h2>손가락 감도</h2>
+          <div class="chips" id="set-sens">
+            <button type="button" class="chip wide" data-sens="easy">잘 따라와요</button>
+            <button type="button" class="chip wide" data-sens="normal">보통</button>
+            <button type="button" class="chip wide" data-sens="careful">신중하게</button>
+          </div>
+        </div>
+        <p class="set-note">자동: 6×6부터 시작해서 잘하면 조금씩 커져요(8단계). 바꾼 설정은 다음 미로부터 적용돼요.</p>
+      </div>
+
+      <!-- 소리: 켜기/끄기 -->
+      <div class="set-panel" data-panel="sound">
+        <div class="set-line"><h2>칭찬·안내 목소리</h2>
+          <div class="chips" data-sound="voice">
+            <button type="button" class="chip wide" data-on="1">켜기</button><button type="button" class="chip wide" data-on="0">끄기</button>
+          </div>
+        </div>
+        <div class="set-line"><h2>효과음</h2>
+          <div class="chips" data-sound="sfx">
+            <button type="button" class="chip wide" data-on="1">켜기</button><button type="button" class="chip wide" data-on="0">끄기</button>
+          </div>
+        </div>
+        <div class="set-line"><h2>배경 음악</h2>
+          <div class="chips"><span class="set-note">곡을 고르는 중이에요 (승인 후 추가)</span></div>
+        </div>
+        <p class="set-note" id="set-voice-name"></p>
+        <p class="set-note">아이패드가 무음 모드면 효과음은 나오지 않아요.</p>
+      </div>
+
+      <!-- 관리: 지우기, 저장 상태 -->
+      <div class="set-panel" data-panel="manage">
+        <section class="set-card">
+          <h2>스티커·기록 지우기</h2>
+          <p class="set-note">모은 스티커와 진행 기록을 지워요. 이름·사진·설정은 그대로예요.</p>
+          <button type="button" class="btn small white confirm" id="set-reset-progress" data-ask="한 번 더 누르면 지워요">스티커·기록 지우기</button>
+        </section>
+        <section class="set-card">
+          <h2>모두 지우기</h2>
+          <p class="set-note">이름, 사진, 설정, 스티커까지 모두 처음으로 돌려요.</p>
+          <button type="button" class="btn small danger confirm" id="set-reset-all" data-ask="정말요? 한 번 더 누르면 모두 지워요">모두 지우기</button>
+        </section>
+        <p class="set-note" id="set-store-info"></p>
+      </div>
+
       <p class="set-foot" id="set-foot"></p>
     </div></div>
   </section>

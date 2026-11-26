@@ -9,15 +9,17 @@
   function defaults() {
     return {
       name: '',                 // 아이 이름 (기기에만 저장)
-      friend: 'rabbit',         // 도착 친구: rabbit | bear | cake | parents
+      dress: 'blue',            // 원피스 색: blue | pink | yellow | purple
+      friend: 'rabbit',         // 도착 친구: rabbit | bear | cake | parents(엄마·아빠 사진)
       stickers: [],             // 모은 스티커 종류 id 목록
       round: 0,                 // 지금 묶음(5판)에서 끝낸 판 수 0~5
       cleared: 0,               // 지금까지 끝낸 미로 수
       level: 0,                 // 자동 난이도 단계 0~6 → 6×6 ~ 12×12
       seed: 0,                  // 지금 미로의 seed ("한 번 더"는 같은 미로)
-      maze: { algo: 'prim', loops: 0 },  // 생성 방식, 순환로 비율(0~0.3)
+      maze: { algo: 'prim', loops: 0 },  // 모양: prim(짧은 길·갈림길 많음) | kruskal(중간) | dfs(긴 길·갈림길 적음), 돌아가는 길 비율 0~0.3
       sound: { voice: true, sfx: true, bgm: true },
-      size: { mode: 'auto', manual: 6 }
+      size: { mode: 'auto', manual: 6 },
+      control: { sens: 'normal' }        // 손가락 감도: easy(잘 따라옴) | normal | careful(신중하게)
     };
   }
 
@@ -60,6 +62,13 @@
       try { fn(data); } finally { save(); }
       return data;
     },
-    reset: function () { data = defaults(); save(); }
+    /** 모두 처음으로 (이름·설정 포함) */
+    reset: function () { data = defaults(); save(); },
+    /** 스티커·진행 기록만 처음으로 (이름·사진·설정은 그대로) */
+    resetProgress: function () {
+      var d = defaults();
+      ['stickers', 'round', 'cleared', 'level', 'seed'].forEach(function (k) { data[k] = d[k]; });
+      save();
+    }
   };
 })();

@@ -114,6 +114,25 @@
     });
   }
 
+  /* ----- 깊이 우선(DFS): 한 방향으로 길게 파고들다 막히면 되돌아온다 → 구불구불 긴 길, 갈림길 적음 ----- */
+  function dfs(g, r, sx, sy) {
+    var seen = new Uint8Array(g.w * g.h);
+    var stack = [[sx, sy]];
+    seen[g.idx(sx, sy)] = 1;
+    while (stack.length) {
+      var top = stack[stack.length - 1], x = top[0], y = top[1];
+      var next = DIRS.filter(function (d) {
+        var nx = x + d.dx, ny = y + d.dy;
+        return g.inside(nx, ny) && !seen[g.idx(nx, ny)];
+      });
+      if (!next.length) { stack.pop(); continue; }
+      var d = next[Math.floor(r() * next.length)];
+      g.carve(x, y, d);
+      seen[g.idx(x + d.dx, y + d.dy)] = 1;
+      stack.push([x + d.dx, y + d.dy]);
+    }
+  }
+
   /* ----- 순환로: 남아 있는 안쪽 벽 중 일부를 더 허문다 ----- */
   function addLoops(g, r, ratio) {
     if (!ratio) return 0;
@@ -153,8 +172,16 @@
   /** 출발점 기준으로 도착점·정답 경로·막다른 길·점수를 채운다. */
   function analyze(g) {
     var b = bfs(g, g.start.x, g.start.y);
-    var far = 0;
-    for (var i = 1; i < b.dist.length; i++) if (b.dist[i] > b.dist[far]) far = i;
+    // 도착점: 걸어서 가장 먼 칸 근처(최대의 80% 이상) 중에서 화면에서도 가장 먼 칸.
+    // (구불구불한 미로는 걸어서 가장 먼 칸이 출발점 바로 옆 벽 너머일 때가 있어, 아이가 헷갈리지 않게)
+    var max = 0;
+    for (var i = 0; i < b.dist.length; i++) if (b.dist[i] > max) max = b.dist[i];
+    var far = -1, farKey = -1;
+    for (i = 0; i < b.dist.length; i++) {
+      if (b.dist[i] < max * 0.8) continue;
+      var key = (Math.abs(i % g.w - g.start.x) + Math.abs(((i / g.w) | 0) - g.start.y)) * 10000 + b.dist[i];
+      if (key > farKey) { farKey = key; far = i; }
+    }
     g.goal = { x: far % g.w, y: (far / g.w) | 0 };
     g.dist = b.dist;
 
@@ -180,7 +207,7 @@
 
   /**
    * 미로 하나 만들기.
-   * opts: { w, h, seed, algo: 'prim'|'kruskal', loops: 0~0.3, start: {x,y} }
+   * opts: { w, h, seed, algo: 'prim'(짧은 길·갈림길 많음)|'kruskal'(중간)|'dfs'(긴 길·갈림길 적음), loops: 0~0.3, start: {x,y} }
    */
   function generate(opts) {
     var w = Math.max(2, opts.w | 0), h = Math.max(2, (opts.h || opts.w) | 0);
@@ -188,9 +215,10 @@
     var r = rng(seed);
     var g = new Grid(w, h);
     g.seed = seed;
-    g.algo = opts.algo === 'kruskal' ? 'kruskal' : 'prim';
+    g.algo = opts.algo === 'kruskal' || opts.algo === 'dfs' ? opts.algo : 'prim';
     g.start = opts.start || { x: 0, y: 0 };
     if (g.algo === 'kruskal') kruskal(g, r);
+    else if (g.algo === 'dfs') dfs(g, r, g.start.x, g.start.y);
     else prim(g, r, g.start.x, g.start.y);
     g.loopsAdded = addLoops(g, r, opts.loops || 0);
     return analyze(g);

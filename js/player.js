@@ -12,9 +12,20 @@
   var M = (window.Maze = window.Maze || {});
 
   var STEP_MS = 200;
-  var GO = 0.42;      // 손가락이 칸 크기의 42% 이상 벗어나면 그쪽으로 간다
-  var SIDE = 0.22;    // 막혔을 때 다른 축을 시도하는 최소 거리
-  var PUSH = 0.55;    // 이만큼 밀고 있는데 못 가면 부딪힘 표시
+  // 손가락 감도 (부모 설정 control.sens). 값은 칸 크기에 대한 비율.
+  //   go  : 손가락이 이만큼 벗어나면 그쪽으로 간다
+  //   side: 막혔을 때 다른 축을 시도하는 최소 거리
+  //   push: 이만큼 밀고 있는데 못 가면 부딪힘 표시
+  var SENS = {
+    easy:    { go: 0.32, side: 0.16, push: 0.5 },   // 잘 따라와요
+    normal:  { go: 0.42, side: 0.22, push: 0.55 },  // 보통 (3단계에서 맞춘 값)
+    careful: { go: 0.55, side: 0.3, push: 0.65 }    // 신중하게 (손가락이 많이 움직여야 감)
+  };
+  var T_TAP = 0.28; // 짧은 탭은 조금 덜 벗어나도 인정
+  function th() {
+    var c = M.store && M.store.data.control;
+    return SENS[c && c.sens] || SENS.normal;
+  }
   var BUMP_GAP = 600; // 부딪힘 표시 최소 간격(ms)
 
   function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
@@ -105,7 +116,8 @@
     }
 
     /** 손가락(판 좌표) 쪽으로 갈 방향을 정해 한 칸 시도. 결과: 'moved' | 'blocked' | 'near' */
-    function steerToward(px, py, allowBump) {
+    function steerToward(px, py, allowBump, goAt) {
+      var T = th(), GO = goAt || T.go, SIDE = T.side, PUSH = T.push;
       var c = board.cell, ctr = board.cellCenter(cell.x, cell.y);
       var dx = px - ctr.x, dy = py - ctr.y;
       var ax = Math.abs(dx), ay = Math.abs(dy);
@@ -177,10 +189,7 @@
         var c = board.cell, ctr = board.cellCenter(cell.x, cell.y);
         var dx = f.x - ctr.x, dy = f.y - ctr.y;
         if (Math.max(Math.abs(dx), Math.abs(dy)) >= c * 0.28) {
-          var save = GO;
-          GO = 0.28;
-          steerToward(f.x, f.y, true);
-          GO = save;
+          steerToward(f.x, f.y, true, T_TAP);
         }
       }
     }
@@ -205,10 +214,21 @@
         anim = null;
         finger = null;
         squash.className = 'hero-squash';
-        squash.innerHTML = M.art.hero({ photo: null });
+        squash.innerHTML = M.art.hero({}); // 부모 설정에 아이 사진이 있으면 그 얼굴
         board.clearFootprints();
         board.layer.appendChild(el);
         stats = { steps: 0, bumps: 0, t0: performance.now(), ms: 0, optimal: m.pathLength };
+        place();
+        locked = false;
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      },
+      /** 설정 화면에서 돌아왔을 때: 그 자리에서 이어서 (사진·원피스가 바뀌었을 수 있어 그림만 새로) */
+      resume: function () {
+        if (!maze) return;
+        anim = null;
+        finger = null;
+        squash.innerHTML = M.art.hero({});
         place();
         locked = false;
         cancelAnimationFrame(raf);

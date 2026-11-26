@@ -32,6 +32,7 @@
 
       U.$('#yay-title', el).textContent = praise();
       U.$('#yay-hero', el).innerHTML = M.art.hero({ pose: 'cheer' });
+      U.$('.yay-rabbit', el).innerHTML = M.art.friend({ pose: 'cheer' }); // 도착 친구도 같이 기뻐함
       var box = U.$('#sticker-new', el);
       box.innerHTML = M.art.sticker({ kind: kind });
       U.replayClass(box, 'pop');

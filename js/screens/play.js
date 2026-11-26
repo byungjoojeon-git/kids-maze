@@ -5,7 +5,6 @@
   var M = (window.Maze = window.Maze || {});
   M.screens = M.screens || {};
   var U, el, board, player, goal, sayTimer = 0, arriveTimer = 0, arriving = false;
-  var GUIDE = '토끼한테 가 보자!';
   var LEVEL_SIZES = [6, 7, 8, 9, 10, 11, 12];
 
   /* 주소 뒤에 붙여 시험해 볼 수 있는 값: ?size=12&algo=kruskal&loops=0.1&seed=123&target=1 */
@@ -40,7 +39,7 @@
     board.layer.innerHTML = '';
     goal = document.createElement('div');
     goal.className = 'board-goal hop';
-    goal.innerHTML = M.art.rabbit();
+    goal.innerHTML = M.art.friend(); // 부모 설정의 도착 친구
     board.place(goal, maze.goal.x, maze.goal.y, 0.95, 1.24);
     board.layer.appendChild(goal);
     player.start(maze);
@@ -64,7 +63,7 @@
 
   function guide() {
     U.replayClass(U.$('#play-bubble', el), 'wiggle');
-    M.sound.say(GUIDE, { key: 'guide' });
+    M.sound.say(M.art.friendGuide().join(' '), { key: 'guide' });
   }
 
   M.screens.play = {
@@ -112,10 +111,21 @@
       });
     },
     enter: function (params) {
+      // 말풍선: 지금 도착 친구와 안내 문구
+      var g = M.art.friendGuide();
+      U.$('#play-bubble .bubble-friend', el).innerHTML = M.art.friend();
+      U.$('#play-bubble .bubble-text', el).innerHTML = g[0] + '<br>' + g[1];
       // 5판을 다 끝냈으면 새 묶음 시작
       if (M.store.data.round >= 5) M.store.update(function (d) { d.round = 0; });
       renderDots();
-      buildMaze(params.fresh !== false);
+      var cur = M.maze.current, pc = player.cell;
+      if (params.resume && cur && goal && !(pc.x === cur.goal.x && pc.y === cur.goal.y)) {
+        // 부모 설정에서 돌아옴: 하던 미로 그대로, 친구·주인공 그림만 새로
+        goal.innerHTML = M.art.friend();
+        player.resume();
+      } else {
+        buildMaze(params.fresh !== false);
+      }
       U.replayClass(board.el, 'pop-in');
       U.$('#play-stars', el).textContent = '0';
       clearTimeout(sayTimer);

@@ -28,6 +28,48 @@
   function hero(opts) { return M.rig.girl(opts); }
   function rabbit(opts) { return M.rig.rabbit(opts); }
 
+  /* ---------- 도착 친구 (부모 설정 friend) ----------
+   * rabbit 토끼 인형 / bear 곰돌이 / cake 생일 케이크 / parents 엄마·아빠 사진.
+   * 곰돌이·케이크는 그림 파일이 생기면 FRIEND_ART에 이름을 넣는다(없으면 고를 수 없음). */
+  var FRIEND_ART = { bear: null, cake: null }; // 예: bear: 'bear.png' (assets/characters/)
+  var FRIEND_NAME = { rabbit: '토끼', bear: '곰돌이', cake: '케이크', parents: '엄마 아빠' };
+  var FRIEND_GUIDE = {
+    rabbit: ['토끼한테', '가 보자!'], bear: ['곰돌이한테', '가 보자!'],
+    cake: ['케이크', '먹으러 가자!'], parents: ['엄마 아빠', '만나러 가자!']
+  };
+  /** 이 친구를 지금 고를 수 있나 (그림·사진이 있나) */
+  function friendReady(kind) {
+    if (kind === 'rabbit') return true;
+    if (kind === 'parents') return !!(M.media && M.media.has('parents'));
+    return !!FRIEND_ART[kind];
+  }
+  /** 지금 도착 친구 (고를 수 없는 상태면 토끼) */
+  function friendKind() {
+    var k = M.store.data.friend;
+    return friendReady(k) ? k : 'rabbit';
+  }
+  /** 도착 친구 그림. opts.kind(없으면 지금 친구), opts.pose: 'cheer' */
+  function friend(opts) {
+    opts = opts || {};
+    var kind = opts.kind || friendKind();
+    if (kind === 'parents' && friendReady('parents')) {
+      return '<div class="rig friend-pic parents' + (opts.pose === 'cheer' ? ' cheer' : '') + '">' +
+        '<span class="pp-photo"><img src="' + M.media.url('parents') + '" alt="" draggable="false"></span>' +
+        '<svg class="pp-hearts" viewBox="0 0 100 40" aria-hidden="true">' +
+        '<path d="M20 34 C6 24 6 12 14 10 C18 9 20 12 20 14 C20 12 22 9 26 10 C34 12 34 24 20 34 Z" fill="' + C.coral + '"/>' +
+        '<path d="M50 38 C34 26 34 12 43 10 C48 9 50 13 50 15 C50 13 52 9 57 10 C66 12 66 26 50 38 Z" fill="#ff8fa3"/>' +
+        '<path d="M80 34 C66 24 66 12 74 10 C78 9 80 12 80 14 C80 12 82 9 86 10 C94 12 94 24 80 34 Z" fill="' + C.coral + '"/>' +
+        '</svg></div>';
+    }
+    if ((kind === 'bear' || kind === 'cake') && FRIEND_ART[kind]) {
+      return '<div class="rig friend-pic ' + kind + (opts.pose === 'cheer' ? ' cheer' : '') + '">' +
+        '<img src="assets/characters/' + FRIEND_ART[kind] + '" alt="" draggable="false"></div>';
+    }
+    return M.rig.rabbit(opts);
+  }
+  /** 안내 문구 [첫 줄, 둘째 줄] — 말풍선과 음성에 쓴다 */
+  function friendGuide() { return FRIEND_GUIDE[friendKind()]; }
+
 
   /* ---------- 별 ---------- */
   function star(opts) {
@@ -179,6 +221,8 @@
   M.art = {
     colors: C, STICKERS: STICKERS, starPoints: starPoints,
     hero: hero, rabbit: rabbit, star: star,
+    friend: friend, friendReady: friendReady, friendKind: friendKind, friendGuide: friendGuide,
+    FRIEND_NAME: FRIEND_NAME, FRIEND_ART: FRIEND_ART,
     home: home, gear: gear, speaker: speaker, again: again, next: next, play: play, close: close,
     newMaze: newMaze, rotateDevice: rotateDevice,
     sticker: sticker, stickerSlot: stickerSlot, hills: hills, cloud: cloud

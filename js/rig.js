@@ -53,24 +53,90 @@
     if (p.rot) s += 'transform:rotate(' + p.rot + 'deg);';
     return s;
   }
-  function img(cls, p, W, H) {
-    return '<img class="' + cls + '" src="' + DIR + p.src + '" alt="" draggable="false" style="' + placeStyle(p, W, H) + '">';
+  function img(cls, p, W, H, src) {
+    return '<img class="' + cls + '" src="' + (src || DIR + p.src) + '" alt="" draggable="false" style="' + placeStyle(p, W, H) + '">';
   }
   function layer(cls, origin, inner) {
     return '<div class="rig-layer ' + cls + '" style="transform-origin:' + pct(origin[0], G.w) + ' ' + pct(origin[1], G.h) + '">' + inner + '</div>';
   }
   function sleeve(cls, clip) {
-    return '<img class="' + cls + '" src="' + DIR + GIRL.body.src + '" alt="" draggable="false" style="' +
+    return '<img class="' + cls + '" src="' + bodySrc + '" alt="" draggable="false" style="' +
       placeStyle(GIRL.body, G.w, G.h) + '-webkit-clip-path:' + clip + ';clip-path:' + clip + '">';
   }
   function esc(s) { return String(s).replace(/"/g, '&quot;'); }
 
-  /** 여자아이 HTML. opts.pose: 'stand'|'cheer'|'still'|'walk', opts.photo: 얼굴 사진 URL */
+  /* ---------- 원피스 색 (부모 설정 dress) ----------
+   * 원피스 그림의 하늘색 부분만 골라 색상(hue)을 바꾼다. 남색 테두리(어두움)·흰 물방울·목 살색은 그대로.
+   * 바꾼 그림은 한 번 만들어 두고 다시 쓴다. */
+  var DRESS = { blue: null, pink: { h: 342 }, yellow: { h: 46 }, purple: { h: 272 } };
+  var bodySrc = DIR + GIRL.body.src, dressCache = {}, dressNow = 'blue';
+  function rgb2hsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d) {
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+  function hsl2rgb(h, s, l) {
+    function f(n) {
+      var k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+      return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    }
+    return [f(0), f(8), f(4)];
+  }
+  function recolor(target) {
+    return new Promise(function (resolve, reject) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var c = document.createElement('canvas');
+          c.width = im.naturalWidth; c.height = im.naturalHeight;
+          var x = c.getContext('2d');
+          x.drawImage(im, 0, 0);
+          var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+          for (var i = 0; i < p.length; i += 4) {
+            if (!p[i + 3]) continue;
+            var hsl = rgb2hsl(p[i], p[i + 1], p[i + 2]);
+            if (hsl[0] < 180 || hsl[0] > 235 || hsl[1] < 0.2 || hsl[2] < 0.42) continue; // 하늘색 원피스만
+            var rgb = hsl2rgb(target.h, hsl[1], hsl[2]);
+            p[i] = rgb[0]; p[i + 1] = rgb[1]; p[i + 2] = rgb[2];
+          }
+          x.putImageData(d, 0, 0);
+          resolve(c.toDataURL('image/png'));
+        } catch (e) { reject(e); }
+      };
+      im.onerror = reject;
+      im.src = DIR + GIRL.body.src;
+    });
+  }
+  function applyBody(src) {
+    bodySrc = src;
+    var list = document.querySelectorAll('.rig.girl .rg-body, .rig.girl .rg-sleeve');
+    for (var i = 0; i < list.length; i++) list[i].src = src;
+  }
+  /** 원피스 색 바꾸기: 'blue' | 'pink' | 'yellow' | 'purple'. 이미 그려진 캐릭터도 바로 바뀐다. */
+  function setDress(color) {
+    dressNow = DRESS.hasOwnProperty(color) ? color : 'blue';
+    if (!DRESS[dressNow]) { applyBody(DIR + GIRL.body.src); return Promise.resolve(); }
+    if (dressCache[dressNow]) { applyBody(dressCache[dressNow]); return Promise.resolve(); }
+    var want = dressNow;
+    return recolor(DRESS[want]).then(function (url) {
+      dressCache[want] = url;
+      if (dressNow === want) applyBody(url);
+    }, function () { /* 실패하면 원래 색 */ });
+  }
+
+  /** 여자아이 HTML. opts.pose: 'stand'|'cheer'|'still'|'walk'
+   *  opts.photo: 얼굴 사진 URL. 안 주면 부모 설정의 아이 사진(있으면), null이면 기본 얼굴 */
   function girl(opts) {
     opts = opts || {};
     var state = opts.pose === 'cheer' ? 'cheer' : opts.pose === 'still' ? 'still' : 'idle';
-    var head = opts.photo
-      ? '<span class="rig-photo" style="' + placeStyle(GIRL.photo, G.w, G.h) + '"><img src="' + esc(opts.photo) + '" alt="" draggable="false"></span>' +
+    var photo = opts.photo !== undefined ? opts.photo : (M.media && M.media.url('photo'));
+    var head = photo
+      ? '<span class="rig-photo" style="' + placeStyle(GIRL.photo, G.w, G.h) + '"><img src="' + esc(photo) + '" alt="" draggable="false"></span>' +
         img('rg-frame', GIRL.frame, G.w, G.h)
       : img('rg-headimg', GIRL.head, G.w, G.h);
     return (
@@ -78,7 +144,7 @@
       layer('rg-all', ORIGIN.all,
         img('rg-leg-l', GIRL.legL, G.w, G.h) + img('rg-leg-r', GIRL.legR, G.w, G.h) +
         layer('rg-upper', ORIGIN.upper,
-          img('rg-body', GIRL.body, G.w, G.h) +
+          img('rg-body', GIRL.body, G.w, G.h, bodySrc) +
           layer('rg-head', ORIGIN.head, head) +
           img('rg-arm-l', GIRL.armL, G.w, G.h) + img('rg-arm-r', GIRL.armR, G.w, G.h) +
           sleeve('rg-sleeve', GIRL.sleeveL) + sleeve('rg-sleeve', GIRL.sleeveR))) +
@@ -201,5 +267,5 @@
   }
   requestAnimationFrame(tick);
 
-  M.rig = { girl: girl, rabbit: rabbit, set: set, GIRL: GIRL, RABBIT: RABBIT };
+  M.rig = { girl: girl, rabbit: rabbit, set: set, setDress: setDress, GIRL: GIRL, RABBIT: RABBIT };
 })();

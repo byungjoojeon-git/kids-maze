@@ -92,6 +92,9 @@
     if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
     document.addEventListener('focusout', function () { setTimeout(onResize, 100); });
     registerOffline();
+    // 저장해 둔 원피스 색, 사진(IndexedDB에서 읽는 데 조금 걸림)을 반영
+    M.rig.setDress(M.store.data.dress);
+    M.media.ready.then(function () { U.fillArt(document); });
     show('start');
   }
 
