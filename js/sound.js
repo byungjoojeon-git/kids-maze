@@ -5,6 +5,7 @@
  *   fanfare 축하 팡파레, tap 버튼, sparkle 스티커 반짝.
  *   파일로 바꾸려면 SFX_FILES에 경로를 넣는다 (예: step: 'assets/audio/step.mp3').
  * 음성: 녹음 파일(엄마·아빠 목소리, 7단계에서 기기에 저장)이 있으면 그것을, 없으면 Web Speech(ko-KR).
+ *   음성은 줄여서: 첫 미로의 안내 한 번(다시 듣기 버튼으로는 언제든) + 도착 칭찬 한 마디.
  * iOS: 첫 터치 때 오디오와 음성을 깨운다(unlock). 앱이 화면에서 사라지면 소리를 멈춘다.
  * 설정: M.store.data.sound.sfx / .voice 가 false면 내지 않는다.
  * 6단계(배경 음악 덕킹)를 위해 음성 시작·끝을 M.sound.on('speech', fn(isSpeaking))로 알린다. */
@@ -39,9 +40,11 @@
     }
     return ctx;
   }
+  // resume/suspend는 Promise를 돌려준다. 페이지가 닫히는 중이면 실패하는데, 무시해도 된다
+  function quiet(p) { if (p && p.catch) p.catch(function () {}); }
   function ready() {
     var c = audio();
-    if (c && c.state === 'suspended') { try { c.resume(); } catch (_) {} }
+    if (c && c.state === 'suspended') { try { quiet(c.resume()); } catch (_) {} }
     return c && c.state !== 'closed' ? c : null;
   }
 
@@ -149,9 +152,19 @@
     list.sort(function (a, b) { return rank(a) - rank(b); });
     koVoice = list[0] || null;
   }
+  /* 목소리 고르기: 음질(프리미엄 > 향상됨 > 기본) 먼저, 같은 음질이면 유나 → 소라 → 해미 → Google 순.
+   * 아이패드에서 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 받은 고음질 목소리가 있으면 그것을 쓴다.
+   * iOS는 이름에 "(향상됨)/(Enhanced)/(프리미엄)/(Premium)"이 붙거나 voiceURI에 enhanced/premium이 들어간다. */
+  function quality(v) {
+    var s = (v.name || '') + ' ' + (v.voiceURI || '');
+    if (/premium|프리미엄/i.test(s)) return 0;
+    if (/enhanced|향상/i.test(s)) return 1;
+    return 2;
+  }
   function rank(v) {
-    for (var i = 0; i < PREFER.length; i++) if (PREFER[i].test(v.name)) return i;
-    return PREFER.length + (v.localService ? 0 : 1);
+    var who = PREFER.length;
+    for (var i = 0; i < PREFER.length; i++) if (PREFER[i].test(v.name)) { who = i; break; }
+    return quality(v) * 100 + who * 2 + (v.localService === false ? 1 : 0);
   }
   if (synth) {
     pickVoice();
@@ -194,11 +207,12 @@
     }
     if (!synth || !text) return;
     try {
+      if (!koVoice) pickVoice(); // iOS는 목소리 목록이 늦게 채워지기도 한다
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'ko-KR';
       if (koVoice) u.voice = koVoice;
-      u.rate = 0.92;
-      u.pitch = 1.15;
+      u.rate = 0.95;
+      u.pitch = 1.0; // 음을 올리면 한국어 합성음이 기계처럼 들려 기본 높이로
       u.onstart = function () { setSpeaking(true); };
       u.onend = u.onerror = function () { setSpeaking(false); };
       synth.speak(u);
@@ -217,20 +231,17 @@
     setSpeaking(false);
   }
 
-  /* ---------- 칭찬 문구 ---------- */
-  var lastA = '', lastB = '', lastCheer = '';
-  var PRAISE_A = ['해냈어!', '정말 잘했어!', '최고야!', '우와, 멋지다!'];
-  var PRAISE_B = ['토끼를 찾았구나!', '토끼가 정말 좋아해!', '미로를 끝까지 왔어!', '혼자서 길을 찾았네!'];
-  var CHEER_MID = ['잘하고 있어!', '좋아, 그쪽이야!', '씩씩하게 잘 가네!'];
+  /* ---------- 칭찬 문구 ----------
+   * 짧게 한 마디만 (길수록 합성 음성이 어색해진다). 연달아 같은 말은 안 한다. */
+  var lastPraise = '';
+  var PRAISE = ['해냈어!', '정말 잘했어!', '최고야!', '멋지다!'];
 
-  /** 축하 화면 칭찬 한 마디 (이름이 있으면 부른다) */
+  /** 축하 화면 칭찬 한 마디 (이름이 있으면 부른다: "서윤아, 최고야!") */
   function praiseLine() {
     var call = M.util.callName(M.store.data.name);
-    lastA = pick(PRAISE_A, lastA);
-    lastB = pick(PRAISE_B, lastB);
-    return (call ? call + ', ' : '') + lastA + ' ' + lastB;
+    lastPraise = pick(PRAISE, lastPraise);
+    return (call ? call + ', ' : '') + lastPraise;
   }
-  function cheerLine() { lastCheer = pick(CHEER_MID, lastCheer); return lastCheer; }
 
   /* ---------- iOS 잠금 해제 ---------- */
   var speechWarm = false;
@@ -238,7 +249,7 @@
     var c = audio();
     if (c && c.state !== 'running') {
       try {
-        c.resume();
+        quiet(c.resume());
         // 아주 짧은 무음을 한 번 재생해야 iOS가 확실히 열린다
         var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
         s.buffer = b; s.connect(c.destination); s.start(0);
@@ -261,8 +272,9 @@
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
     try {
-      if (document.hidden) { stopSpeech(); ctx.suspend(); }
-      else ctx.resume();
+      if (ctx.state === 'closed') return;
+      if (document.hidden) { stopSpeech(); quiet(ctx.suspend()); }
+      else quiet(ctx.resume());
     } catch (_) {}
   });
 
@@ -272,13 +284,12 @@
     say: say,
     stop: stopSpeech,
     praiseLine: praiseLine,
-    cheerLine: cheerLine,
-    /** 녹음 등록: key = 'guide' | 'praise' | 'cheer', list = [{url, format}] (빈 배열이면 지움) */
+    /** 녹음 등록: key = 'guide' | 'praise', list = [{url, format}] (빈 배열이면 지움) */
     setRecordings: function (key, list) { recordings[key] = list || []; },
     on: function (type, fn) { if (type === 'speech') listeners.push(fn); },
     get speaking() { return speaking; },
     get context() { return audio(); },
     get bus() { audio(); return bus; },
-    get voiceName() { return koVoice ? koVoice.name : null; }
+    get voiceName() { if (!koVoice) pickVoice(); return koVoice ? koVoice.name : null; }
   };
 })();

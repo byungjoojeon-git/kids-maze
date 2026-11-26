@@ -34,6 +34,8 @@
       U.$('#set-foot', el).textContent = M.store.persistent
         ? '설정은 이 기기에 저장돼요.'
         : '지금은 저장이 안 돼요(사생활 보호 모드 등). 앱을 닫으면 설정이 사라져요.';
+      // 어떤 목소리로 말하는지 (고음질 목소리를 받았는지 확인용)
+      U.$('#set-foot', el).textContent += ' · 목소리: ' + (M.sound.voiceName || '기본');
     },
     leave: function () { input.blur(); }
   };

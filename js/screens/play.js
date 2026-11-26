@@ -35,7 +35,6 @@
     });
     M.maze.current = maze;
     arriving = false;
-    cheered = { mid: false, near: false };
     board.render(maze);
     // 도착 친구 + 주인공
     board.layer.innerHTML = '';
@@ -63,23 +62,6 @@
     U.$('#play-dots', el).innerHTML = html;
   }
 
-  /* 가는 길에 한두 번 응원: 정답 길의 절반을 넘었을 때, 도착 두 칸 전. 짧은 미로에서는 안 한다. */
-  var cheered = { mid: false, near: false };
-  function encourage(to) {
-    var maze = M.maze.current, path = maze.path, n = path.length - 1;
-    if (n < 8) return;
-    var i = -1;
-    for (var k = 0; k < path.length; k++) if (path[k].x === to.x && path[k].y === to.y) { i = k; break; }
-    if (i < 0) return;
-    if (!cheered.near && i === n - 2) {
-      cheered.near = cheered.mid = true;
-      M.sound.say('거의 다 왔어!', { key: 'cheer' });
-    } else if (!cheered.mid && i >= Math.ceil(n / 2) && i < n - 2) {
-      cheered.mid = true;
-      M.sound.say(M.sound.cheerLine(), { key: 'cheer' });
-    }
-  }
-
   function guide() {
     U.replayClass(U.$('#play-bubble', el), 'wiggle');
     M.sound.say(GUIDE, { key: 'guide' });
@@ -93,9 +75,8 @@
       var area = U.$('#board-area', el);
       board = M.Board(area);
       player = M.Player(board, area, {
-        onStep: function (dir, to) {
+        onStep: function () {
           M.sound.sfx('step');
-          encourage(to);
         },
         onBump: function () { M.sound.sfx('bump'); },
         onArrive: function (stats) {
@@ -138,7 +119,8 @@
       U.replayClass(board.el, 'pop-in');
       U.$('#play-stars', el).textContent = '0';
       clearTimeout(sayTimer);
-      sayTimer = setTimeout(guide, 500);
+      // 안내 음성은 "시작!"으로 들어온 첫 미로에서만 (다시 듣기 버튼으로는 언제든)
+      if (params.guide) sayTimer = setTimeout(guide, 500);
     },
     leave: function () {
       clearTimeout(sayTimer);

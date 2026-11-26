@@ -32,7 +32,7 @@
       el = root;
       U.onTap(U.$('#start-btn', el), function () {
         M.sound.unlock(); // iOS: 사용자 동작 안에서 소리 허용 받기
-        M.app.show('play', { fresh: true });
+        M.app.show('play', { fresh: true, guide: true });
       });
     },
     enter: function () {
