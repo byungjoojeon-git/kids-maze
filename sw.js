@@ -1,11 +1,12 @@
 /* 서비스 워커 — 오프라인 실행.
  * 앱 파일: 저장된 것을 바로 보여 주고(빠름·오프라인), 뒤에서 새 버전을 받아 둔다
  *          → 업데이트는 "다음에 앱을 열 때" 반영된다 (stale-while-revalidate).
- * 글꼴: 한 번 받은 Google Fonts 파일은 계속 저장해 두고 쓴다.
+ * 글꼴·Howler.js: 한 번 받은 바깥 파일은 계속 저장해 두고 쓴다.
  * 파일을 새로 추가하면 SHELL에 넣고 VERSION을 올린다. */
-var VERSION = 'v4';
+var VERSION = 'v5';
 var CACHE = 'kids-maze-' + VERSION;
-var FONT_CACHE = 'kids-maze-fonts';
+var FONT_CACHE = 'kids-maze-fonts'; // 바깥 파일(글꼴, Howler.js) — 버전이 고정된 주소라 계속 보관
+var HOWLER = 'https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js';
 var SHELL = [
   './',
   'index.html',
@@ -45,6 +46,11 @@ self.addEventListener('install', function (event) {
     caches.open(CACHE).then(function (cache) {
       // HTTP 캐시를 건너뛰고 서버의 최신 파일로 채운다
       return cache.addAll(SHELL.map(function (u) { return new Request(u, { cache: 'reload' }); }));
+    }).then(function () {
+      // Howler.js도 미리 받아 둔다(실패해도 설치는 계속)
+      return caches.open(FONT_CACHE).then(function (c) {
+        return c.match(HOWLER).then(function (hit) { return hit || c.add(new Request(HOWLER, { mode: 'cors' })); });
+      }).catch(function () {});
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -60,7 +66,7 @@ self.addEventListener('activate', function (event) {
 });
 
 function isFont(url) {
-  return url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  return url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || url.hostname === 'cdnjs.cloudflare.com';
 }
 
 self.addEventListener('fetch', function (event) {

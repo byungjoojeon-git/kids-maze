@@ -37,8 +37,10 @@
       U.replayClass(box, 'pop');
 
       confetti.start();
+      M.sound.sfx('fanfare');
       clearTimeout(sayTimer);
-      sayTimer = setTimeout(function () { M.sound.say(praise()); }, 350);
+      // 팡파레가 울린 뒤 칭찬 (녹음이 있으면 엄마·아빠 목소리)
+      sayTimer = setTimeout(function () { M.sound.say(M.sound.praiseLine(), { key: 'praise' }); }, 1000);
     },
     leave: function () {
       clearTimeout(sayTimer);

@@ -35,6 +35,7 @@
     });
     M.maze.current = maze;
     arriving = false;
+    cheered = { mid: false, near: false };
     board.render(maze);
     // 도착 친구 + 주인공
     board.layer.innerHTML = '';
@@ -62,9 +63,26 @@
     U.$('#play-dots', el).innerHTML = html;
   }
 
+  /* 가는 길에 한두 번 응원: 정답 길의 절반을 넘었을 때, 도착 두 칸 전. 짧은 미로에서는 안 한다. */
+  var cheered = { mid: false, near: false };
+  function encourage(to) {
+    var maze = M.maze.current, path = maze.path, n = path.length - 1;
+    if (n < 8) return;
+    var i = -1;
+    for (var k = 0; k < path.length; k++) if (path[k].x === to.x && path[k].y === to.y) { i = k; break; }
+    if (i < 0) return;
+    if (!cheered.near && i === n - 2) {
+      cheered.near = cheered.mid = true;
+      M.sound.say('거의 다 왔어!', { key: 'cheer' });
+    } else if (!cheered.mid && i >= Math.ceil(n / 2) && i < n - 2) {
+      cheered.mid = true;
+      M.sound.say(M.sound.cheerLine(), { key: 'cheer' });
+    }
+  }
+
   function guide() {
     U.replayClass(U.$('#play-bubble', el), 'wiggle');
-    M.sound.say(GUIDE);
+    M.sound.say(GUIDE, { key: 'guide' });
   }
 
   M.screens.play = {
@@ -75,6 +93,11 @@
       var area = U.$('#board-area', el);
       board = M.Board(area);
       player = M.Player(board, area, {
+        onStep: function (dir, to) {
+          M.sound.sfx('step');
+          encourage(to);
+        },
+        onBump: function () { M.sound.sfx('bump'); },
         onArrive: function (stats) {
           // 8단계 자동 난이도에서 쓸 기록
           M.lastResult = {
@@ -82,6 +105,8 @@
             bumps: stats.bumps, ms: stats.ms
           };
           if (window.console) console.info('[arrive]', JSON.stringify(M.lastResult));
+          M.sound.stop();
+          M.sound.sfx('arrive');
           arriving = true;
           goal.classList.remove('hop');
           goal.classList.add('jump');
@@ -96,6 +121,7 @@
       U.onTap(U.$('#play-new', el), function () {
         if (arriving) return; // 도착 축하 중에는 무시
         buildMaze(true);
+        M.sound.sfx('sparkle');
         U.replayClass(board.el, 'pop-in');
       });
       var t = 0;

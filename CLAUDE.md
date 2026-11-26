@@ -82,7 +82,7 @@ js/storage.js           M.store — 안전한 저장(localStorage + 메모리 �
 js/util.js              M.util — 무대 배율, 탭/길게 누르기, 이름 조사(아/야)
 js/art.js               M.art — 직접 그린 SVG (별, 아이콘, 스티커). hero()/rabbit()은 M.rig에 넘긴다
 js/rig.js               M.rig — 부위별 PNG를 맞춰 붙인 여자아이·토끼, 여자아이 상태 머신(idle/walk/bump/cheer/still)
-js/sound.js             M.sound — 음성(현재는 최소한의 Web Speech)
+js/sound.js             M.sound — 효과음(Web Audio 합성 / 파일이면 Howler), 칭찬 음성(녹음 우선, 없으면 Web Speech), iOS 잠금 해제
 js/confetti.js          M.Confetti — 색종이 캔버스
 js/maze.js              M.maze — 미로 생성(Prim/Kruskal, 순환로), BFS 도착점, 난이도 점수 (그리기와 무관한 순수 로직)
 js/board.js             M.Board — 미로판 캔버스 그리기(길·덤불), 발자국 층, 칸 좌표 계산, 캐릭터 층
@@ -133,7 +133,15 @@ assets/icons, assets/audio
   - [x] 걸을 때 발밑 먼지
   - [x] 시작·플레이·축하·설정 화면 모두 새 캐릭터, 비율 유지(aspect-ratio). 오프라인 캐시에 그림 추가(sw v4)
   - [x] 자동 검사: 끌기로 도착(11/11걸음, walk→cheer, 토끼 cheer, 축하 화면 cheer), 벽 밀기 bump 1회 후 idle 복귀, 탭 1칸, 먼지 생성·제거
-- [ ] 5단계: 효과음과 칭찬 음성
+- [x] 5단계: 효과음과 칭찬 음성
+  - [x] Howler.js 2.2.4를 cdnjs에서 SRI 해시와 함께 불러오고, 서비스 워커가 미리 받아 둠(오프라인). 합성음도 Howler와 같은 AudioContext 사용(autoSuspend 끔)
+  - [x] 효과음(지금은 전부 Web Audio 합성): 걸음 "통"(왼발·오른발 높낮이), 벽 "뽁"(높고 짧게, 실패 느낌 없이), 별 "띵"(8단계에서 사용), 도착 딩동댕, 축하 팡파레, 버튼 톡, 새 미로·스티커 반짝. 파일로 바꾸려면 `SFX_FILES`에 경로
+  - [x] 칭찬 음성: 축하 화면에서 팡파레 뒤 "이름아, (해냈어!/정말 잘했어!/최고야!/우와, 멋지다!) (토끼를 찾았구나!/…)" — 앞뒤 조각이 연달아 같지 않게
+  - [x] 가는 길 응원(정답 길 8걸음 이상일 때): 절반 넘으면 "잘하고 있어!" 등 한 번, 도착 두 칸 전 "거의 다 왔어!" 한 번
+  - [x] 녹음 우선 재생 구조: `M.sound.setRecordings(key, [{url, format}])` (key: guide / praise / cheer) — 7단계에서 기기에 녹음·저장해 연결. 녹음은 공개 저장소에 올리지 않는다
+  - [x] 한국어 목소리 고르기(Yuna → Sora → Heami → Google 순), 첫 터치 때 오디오·음성 잠금 해제, 앱이 가려지면 소리 멈춤, 설정(sound.sfx / sound.voice) 꺼지면 안 냄
+  - [x] 음성 시작·끝 알림 `M.sound.on('speech', fn)` — 6단계 배경 음악 덕킹에 사용
+  - [x] 자동 검사: 효과음 7종 출력 확인(최대 0.32, 찢어짐 없음), 한 판 흐름(톡→안내→뽁→걸음 11번+응원 2번→딩동댕→팡파레→칭찬), 효과음 끄면 무음, 녹음 등록 시 녹음이 대신 재생
 - [ ] 6단계: 배경 음악과 덕킹
 - [ ] 7단계: 부모 설정 (사진, 이름, 친구, 난이도, 소리)과 저장
 - [ ] 8단계: 스티커 보상, 별·열쇠·문·장애물 규칙, 자동 난이도 조절
@@ -146,6 +154,6 @@ assets/icons, assets/audio
 
 ### 시험용 주소 옵션 (부모·개발용)
 `?size=12` 크기 고정, `?algo=kruskal`, `?loops=0.1` 순환로, `?seed=123` 같은 미로, `?target=0`(쉬운 후보)~`1`(어려운 후보), `?sw=1` 로컬에서 오프라인 기능 켜기. 콘솔에 `[maze] 12x12 prim seed=… path=… deadEnds=… score=…`가 찍힌다.
-- 음성은 `M.sound.say()`의 최소 구현(5단계에서 음성 선택·녹음 파일·칭찬 문구 다양화).
+- 녹음 기능(엄마·아빠 목소리)은 재생 구조만 있고, 녹음 화면은 7단계 부모 설정에서.
 - 축하 화면에서 스티커를 순서대로 하나씩 준다(8단계에서 실제 보상 규칙).
 - 부모 설정은 이름만 동작하고 나머지 항목은 자리만 있다(7단계).

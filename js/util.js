@@ -55,6 +55,7 @@
       var pad = 12; // 손가락이 살짝 벗어나도 인정
       if (e.clientX >= r.left - pad && e.clientX <= r.right + pad &&
           e.clientY >= r.top - pad && e.clientY <= r.bottom + pad) {
+        if (M.sound) M.sound.sfx('tap');
         fn(e);
       }
     });
