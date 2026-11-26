@@ -1,0 +1,213 @@
+/* M.Player — 주인공 이동과 손가락 조작.
+ *
+ * 조작: 판(또는 그 주변)을 손가락으로 누르고 있으면 주인공이 손가락 쪽으로 한 칸씩 따라간다.
+ *   - 손가락이 지금 칸 가운데에서 많이 벗어난 축으로 먼저 가 보고, 막혀 있으면 다른 축으로 가 본다(관대한 판정).
+ *   - 둘 다 막혔으면 멈추고 살짝 찌그러진다(bump). 실패·벌칙 없음.
+ *   - 짧게 탭하면 탭한 쪽으로 한 칸 간다.
+ * 이동: 칸 사이를 STEP_MS 동안 ease로 미끄러지듯 이동, 이동 중엔 통통 튄다. 왼쪽으로 가면 좌우 반전.
+ * 발자국: 떠나는 칸에 분홍 발자국을 남긴다.
+ * 4단계에서 캐릭터 그림이 부위별 캔버스 애니메이션으로 바뀌어도 이 이동 로직은 그대로 쓴다. */
+(function () {
+  'use strict';
+  var M = (window.Maze = window.Maze || {});
+
+  var STEP_MS = 200;
+  var GO = 0.42;      // 손가락이 칸 크기의 42% 이상 벗어나면 그쪽으로 간다
+  var SIDE = 0.22;    // 막혔을 때 다른 축을 시도하는 최소 거리
+  var PUSH = 0.55;    // 이만큼 밀고 있는데 못 가면 부딪힘 표시
+  var BUMP_GAP = 600; // 부딪힘 표시 최소 간격(ms)
+
+  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+  /**
+   * board: M.Board, surface: 터치를 받을 요소(판 영역), opts: { onStep, onBump, onArrive }
+   */
+  M.Player = function (board, surface, opts) {
+    opts = opts || {};
+    var maze = null;
+    var cell = { x: 0, y: 0 };
+    var facing = 1;
+    var anim = null;     // { from, to, dir, t0 }
+    var locked = true;
+    var raf = 0;
+    var finger = null;   // { id, x, y, t0, steps }
+    var lastBump = 0;
+    var stats = null;
+
+    // 요소 구조: el(위치) > flip(좌우 반전) > squash(찌그러짐·점프) > 그림
+    var el = document.createElement('div');
+    el.className = 'board-hero';
+    var flip = document.createElement('div');
+    flip.className = 'hero-flip';
+    var squash = document.createElement('div');
+    squash.className = 'hero-squash';
+    flip.appendChild(squash);
+    el.appendChild(flip);
+
+    function size() {
+      var c = board.cell;
+      return { w: c * 0.9, h: c * 1.35 };
+    }
+
+    function render(fx, fy, hop) {
+      var s = size();
+      el.style.width = s.w + 'px';
+      el.style.height = s.h + 'px';
+      el.style.transform = 'translate(' + (fx - s.w / 2).toFixed(1) + 'px,' + (fy - s.h - (hop || 0)).toFixed(1) + 'px)';
+      flip.style.transform = 'scaleX(' + facing + ')';
+    }
+    function foot(x, y) {
+      var p = board.cellCenter(x, y);
+      return { x: p.x, y: p.y + board.cell * 0.36 };
+    }
+    function place() {
+      var f = foot(cell.x, cell.y);
+      render(f.x, f.y, 0);
+    }
+
+    /* ----- 한 칸 이동 ----- */
+    function tryStep(dir) {
+      if (anim || locked || !maze.canMove(cell.x, cell.y, dir)) return false;
+      var d = M.maze.DIRS.filter(function (k) { return k.name === dir; })[0];
+      var to = { x: cell.x + d.dx, y: cell.y + d.dy };
+      if (d.dx) facing = d.dx;
+      board.addFootprint(cell.x, cell.y, dir);
+      anim = { from: { x: cell.x, y: cell.y }, to: to, dir: dir, t0: performance.now() };
+      stats.steps++;
+      if (finger) finger.steps++;
+      if (opts.onStep) opts.onStep(dir, to);
+      return true;
+    }
+
+    function bump(dir) {
+      var now = performance.now();
+      if (now - lastBump < BUMP_GAP) return;
+      lastBump = now;
+      stats.bumps++;
+      M.util.replayClass(squash, 'bump');
+      if (opts.onBump) opts.onBump(dir);
+    }
+
+    /** 손가락(판 좌표) 쪽으로 갈 방향을 정해 한 칸 시도. 결과: 'moved' | 'blocked' | 'near' */
+    function steerToward(px, py, allowBump) {
+      var c = board.cell, ctr = board.cellCenter(cell.x, cell.y);
+      var dx = px - ctr.x, dy = py - ctr.y;
+      var ax = Math.abs(dx), ay = Math.abs(dy);
+      var hDir = dx > 0 ? 'right' : 'left', vDir = dy > 0 ? 'down' : 'up';
+      var first = ax >= ay ? hDir : vDir, second = ax >= ay ? vDir : hDir;
+      var big = Math.max(ax, ay), small = Math.min(ax, ay);
+      if (big < c * GO) return 'near';
+      if (tryStep(first) || (small >= c * SIDE && tryStep(second))) {
+        if (finger) finger.bumped = null;
+        return 'moved';
+      }
+      // 같은 쪽으로 계속 밀고 있으면 한 번만 부딪힘 표시
+      if (allowBump && big >= c * PUSH && !anim && (!finger || finger.bumped !== first)) {
+        if (finger) finger.bumped = first;
+        bump(first);
+      }
+      return 'blocked';
+    }
+
+    /* ----- 애니메이션 루프 ----- */
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      if (anim) {
+        var k = Math.min(1, (now - anim.t0) / STEP_MS);
+        var e = ease(k);
+        var a = foot(anim.from.x, anim.from.y), b = foot(anim.to.x, anim.to.y);
+        render(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, Math.sin(Math.PI * k) * board.cell * 0.12);
+        if (k < 1) return;
+        cell = anim.to;
+        anim = null;
+        place();
+        if (cell.x === maze.goal.x && cell.y === maze.goal.y) {
+          arrive();
+          return;
+        }
+      }
+      if (finger && !locked) steerToward(finger.x, finger.y, true);
+    }
+
+    function arrive() {
+      locked = true;
+      finger = null;
+      stats.ms = Math.round(performance.now() - stats.t0);
+      stats.optimal = maze.pathLength;
+      board.addFootprint(cell.x, cell.y, 'up');
+      squash.classList.add('jump');
+      if (opts.onArrive) opts.onArrive(stats);
+    }
+
+    /* ----- 손가락 입력 ----- */
+    surface.addEventListener('pointerdown', function (e) {
+      if (finger || locked) return;
+      try { surface.setPointerCapture(e.pointerId); } catch (_) {}
+      var p = board.toBoard(e.clientX, e.clientY);
+      finger = { id: e.pointerId, x: p.x, y: p.y, t0: performance.now(), steps: 0 };
+    });
+    surface.addEventListener('pointermove', function (e) {
+      if (!finger || e.pointerId !== finger.id) return;
+      var p = board.toBoard(e.clientX, e.clientY);
+      finger.x = p.x;
+      finger.y = p.y;
+    });
+    function release(e) {
+      if (!finger || e.pointerId !== finger.id) return;
+      var f = finger;
+      finger = null;
+      // 짧은 탭인데 아직 한 칸도 안 움직였다면: 탭한 쪽으로 한 칸 (조금 덜 벗어나도 인정)
+      if (!locked && f.steps === 0 && performance.now() - f.t0 < 400 && !anim) {
+        var c = board.cell, ctr = board.cellCenter(cell.x, cell.y);
+        var dx = f.x - ctr.x, dy = f.y - ctr.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) >= c * 0.28) {
+          var save = GO;
+          GO = 0.28;
+          steerToward(f.x, f.y, true);
+          GO = save;
+        }
+      }
+    }
+    surface.addEventListener('pointerup', release);
+    surface.addEventListener('pointercancel', release);
+
+    /* ----- 키보드(컴퓨터에서 시험용): 화살표 ----- */
+    var KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+    document.addEventListener('keydown', function (e) {
+      if (locked || !KEYS[e.key]) return;
+      e.preventDefault();
+      if (!tryStep(KEYS[e.key])) bump(KEYS[e.key]);
+    });
+
+    return {
+      el: el,
+      /** 새 미로에서 출발점에 세운다. */
+      start: function (m) {
+        maze = m;
+        cell = { x: m.start.x, y: m.start.y };
+        facing = 1;
+        anim = null;
+        finger = null;
+        squash.className = 'hero-squash';
+        squash.innerHTML = M.art.hero({ photo: null });
+        board.clearFootprints();
+        board.layer.appendChild(el);
+        stats = { steps: 0, bumps: 0, t0: performance.now(), ms: 0, optimal: m.pathLength };
+        place();
+        locked = false;
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      },
+      stop: function () {
+        locked = true;
+        finger = null;
+        cancelAnimationFrame(raf);
+      },
+      /** 창 크기가 바뀌어 칸 크기가 달라졌을 때 */
+      relayout: function () { if (maze && !anim) place(); },
+      get cell() { return { x: cell.x, y: cell.y }; },
+      get stats() { return stats; },
+      tryStep: tryStep
+    };
+  };
+})();

@@ -4,7 +4,7 @@
   'use strict';
   var M = (window.Maze = window.Maze || {});
   M.screens = M.screens || {};
-  var U, el, board, hero, goal, sayTimer = 0;
+  var U, el, board, player, goal, sayTimer = 0, arriveTimer = 0, arriving = false;
   var GUIDE = '토끼한테 가 보자!';
   var LEVEL_SIZES = [6, 7, 8, 9, 10, 11, 12];
 
@@ -34,21 +34,16 @@
       target: Q.target != null ? parseFloat(Q.target) : 0.5
     });
     M.maze.current = maze;
+    arriving = false;
     board.render(maze);
-    // 주인공과 도착 친구 놓기 (4단계에서 캔버스 애니메이션 캐릭터로 교체)
+    // 도착 친구 + 주인공 (주인공 그림은 4단계에서 부위별 애니메이션으로 교체)
     board.layer.innerHTML = '';
     goal = document.createElement('div');
     goal.className = 'board-goal hop';
     goal.innerHTML = M.art.rabbit();
     board.place(goal, maze.goal.x, maze.goal.y, 0.95, 1.24);
-    hero = document.createElement('div');
-    hero.className = 'board-hero';
-    hero.innerHTML = M.art.hero({ photo: null });
-    board.place(hero, maze.start.x, maze.start.y, 0.9, 1.35);
     board.layer.appendChild(goal);
-    board.layer.appendChild(hero);
-    // 임시: 토끼를 탭하면 도착한 것으로 친다 (3단계에서 실제 도착 판정으로 교체)
-    U.onTap(goal, function () { M.app.show('celebrate'); });
+    player.start(maze);
     if (window.console) {
       console.info('[maze] ' + maze.w + 'x' + maze.h + ' ' + maze.algo + ' seed=' + maze.seed +
         ' path=' + maze.pathLength + ' deadEnds=' + maze.deadEnds + ' forks=' + maze.forks +
@@ -77,10 +72,28 @@
     init: function (root) {
       U = M.util;
       el = root;
-      board = M.Board(U.$('#board-area', el));
+      var area = U.$('#board-area', el);
+      board = M.Board(area);
+      player = M.Player(board, area, {
+        onArrive: function (stats) {
+          // 8단계 자동 난이도에서 쓸 기록
+          M.lastResult = {
+            size: M.maze.current.w, steps: stats.steps, optimal: stats.optimal,
+            bumps: stats.bumps, ms: stats.ms
+          };
+          if (window.console) console.info('[arrive]', JSON.stringify(M.lastResult));
+          arriving = true;
+          goal.classList.remove('hop');
+          goal.classList.add('jump');
+          clearTimeout(arriveTimer);
+          arriveTimer = setTimeout(function () { M.app.show('celebrate'); }, 1100);
+        }
+      });
+      M.player = player; // 콘솔에서 확인용
       U.onTap(U.$('#play-home', el), function () { M.app.show('start'); });
       U.onTap(U.$('#play-say', el), guide);
       U.onTap(U.$('#play-new', el), function () {
+        if (arriving) return; // 도착 축하 중에는 무시
         buildMaze(true);
         U.replayClass(board.el, 'pop-in');
       });
@@ -102,6 +115,10 @@
     },
     leave: function () {
       clearTimeout(sayTimer);
+      clearTimeout(arriveTimer);
+      arriveTimer = 0;
+      arriving = false;
+      player.stop();
       M.sound.stop();
     }
   };

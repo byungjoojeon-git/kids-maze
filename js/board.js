@@ -21,14 +21,19 @@
     el.className = 'board';
     var canvas = document.createElement('canvas');
     canvas.className = 'board-canvas';
+    var trail = document.createElement('canvas'); // 발자국 층
+    trail.className = 'board-canvas';
     var layer = document.createElement('div');
     layer.className = 'board-layer';
     el.appendChild(canvas);
+    el.appendChild(trail);
     el.appendChild(layer);
     area.innerHTML = '';
     area.appendChild(el);
 
     var api = { el: el, layer: layer, cell: 0, pad: 0, maze: null };
+    var prints = []; // 발자국 기록 [{x,y,dir}] — 다시 그릴 때 사용
+    var dprNow = 1;
 
     function layout(maze) {
       var aw = area.clientWidth, ah = area.clientHeight;
@@ -48,10 +53,14 @@
     function draw(maze) {
       var c = api.cell, t = api.wall, pad = api.pad;
       var dpr = Math.min(3, (window.devicePixelRatio || 1) * (M.util.scale || 1));
-      canvas.width = Math.round(api.width * dpr);
-      canvas.height = Math.round(api.height * dpr);
-      canvas.style.width = api.width + 'px';
-      canvas.style.height = api.height + 'px';
+      dprNow = dpr;
+      [canvas, trail].forEach(function (cv) {
+        cv.width = Math.round(api.width * dpr);
+        cv.height = Math.round(api.height * dpr);
+        cv.style.width = api.width + 'px';
+        cv.style.height = api.height + 'px';
+      });
+      drawPrints();
       var ctx = canvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, api.width, api.height);
@@ -124,6 +133,52 @@
       }
     }
 
+    /* ----- 분홍 발자국 ----- */
+    var ANGLE = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
+    function drawPrint(ctx, p) {
+      var c = api.cell, cc = api.cellCenter(p.x, p.y);
+      ctx.save();
+      ctx.translate(cc.x, cc.y + c * 0.04);
+      ctx.rotate(ANGLE[p.dir] || 0);
+      ctx.fillStyle = '#ffb3c0';
+      // 왼발(조금 뒤) · 오른발(조금 앞): 발바닥 + 뒤꿈치
+      [[-c * 0.11, c * 0.1], [c * 0.11, -c * 0.08]].forEach(function (o) {
+        ctx.beginPath();
+        ctx.ellipse(o[0], o[1] - c * 0.03, c * 0.075, c * 0.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(o[0], o[1] + c * 0.1, c * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+    function drawPrints() {
+      var ctx = trail.getContext('2d');
+      ctx.setTransform(dprNow, 0, 0, dprNow, 0, 0);
+      ctx.clearRect(0, 0, api.width, api.height);
+      prints.forEach(function (p) { drawPrint(ctx, p); });
+    }
+    /** 칸 (x,y)에 dir 방향 발자국을 남긴다. 이미 있으면 그대로 둔다. */
+    api.addFootprint = function (x, y, dir) {
+      for (var i = 0; i < prints.length; i++) if (prints[i].x === x && prints[i].y === y) return;
+      var p = { x: x, y: y, dir: dir };
+      prints.push(p);
+      var ctx = trail.getContext('2d');
+      ctx.setTransform(dprNow, 0, 0, dprNow, 0, 0);
+      drawPrint(ctx, p);
+    };
+    api.clearFootprints = function () {
+      prints = [];
+      drawPrints();
+    };
+
+    /** 화면 좌표 → 판 안 좌표(px). */
+    api.toBoard = function (clientX, clientY) {
+      var r = el.getBoundingClientRect();
+      var s = r.width / api.width || 1;
+      return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
+    };
+
     /** 칸 (x,y)의 가운데 좌표 (판 안의 px). */
     api.cellCenter = function (x, y) {
       return { x: api.pad + x * api.cell + api.cell / 2, y: api.pad + y * api.cell + api.cell / 2 };
@@ -141,6 +196,7 @@
 
     api.render = function (maze) {
       api.maze = maze;
+      prints = [];
       layout(maze);
       el.style.width = api.width + 'px';
       el.style.height = api.height + 'px';

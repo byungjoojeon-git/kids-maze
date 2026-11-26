@@ -3,7 +3,7 @@
  *          → 업데이트는 "다음에 앱을 열 때" 반영된다 (stale-while-revalidate).
  * 글꼴: 한 번 받은 Google Fonts 파일은 계속 저장해 두고 쓴다.
  * 파일을 새로 추가하면 SHELL에 넣고 VERSION을 올린다. */
-var VERSION = 'v2';
+var VERSION = 'v3';
 var CACHE = 'kids-maze-' + VERSION;
 var FONT_CACHE = 'kids-maze-fonts';
 var SHELL = [
@@ -18,6 +18,7 @@ var SHELL = [
   'js/confetti.js',
   'js/maze.js',
   'js/board.js',
+  'js/player.js',
   'js/screens/start.js',
   'js/screens/play.js',
   'js/screens/celebrate.js',
