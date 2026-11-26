@@ -88,7 +88,8 @@ assets/icons, assets/audio
 ## 확인 방법
 - 로컬: `powershell -ExecutionPolicy Bypass -File tools\serve.ps1` → http://localhost:8080 (Node/Python 없이 동작하는 작은 정적 서버). `index.html`을 직접 열어도 대부분 동작한다.
 - 이 PC에는 Node·Python이 없다. 도구 스크립트는 PowerShell 5.1로 쓰고, **.ps1 파일은 ASCII만**(한글 주석이 있으면 UTF-8 BOM 없이 읽혀 줄이 깨진다).
-- 아이패드: GitHub Pages 주소(`https://<계정>.github.io/<저장소>/`)를 사파리로 열고 → 공유 → "홈 화면에 추가" → 홈 화면 아이콘으로 실행하면 전체 화면.
+- 배포: `main` 브랜치에 푸시하면 GitHub Pages가 자동 반영(브랜치 배포, 루트 폴더). 커밋 작성자는 GitHub noreply 이메일(저장소 로컬 설정).
+- 아이패드: GitHub Pages 주소(https://byungjoojeon-git.github.io/kids-maze/)를 사파리로 열고 → 공유 → "홈 화면에 추가" → 홈 화면 아이콘으로 실행하면 전체 화면.
 - 배포 반영이 늦으면 1~2분 기다린 뒤 새로 고침. 홈 화면 앱은 완전히 닫았다 다시 열기.
 
 ## 진행 상황
@@ -97,7 +98,7 @@ assets/icons, assets/audio
   - [x] 시작 / 플레이(임시 미로판) / 축하(색종이) / 부모 설정(2초 길게 누르기) 화면과 전환
   - [x] 안전한 저장, 이름 입력과 아/야 조사, 진행 점 5개, 스티커 줄(임시 보상)
   - [x] 앱 아이콘, manifest, `.nojekyll`
-  - [ ] GitHub 저장소 생성·푸시·Pages 켜기 (gh 로그인 필요)
+  - [x] GitHub 저장소 생성·푸시·Pages 켜기 — https://github.com/byungjoojeon-git/kids-maze → https://byungjoojeon-git.github.io/kids-maze/
 - [ ] 2단계: 미로 생성 (Prim/Kruskal, BFS 도착점, 난이도 점수)과 그리기
 - [ ] 3단계: 손가락 끌기 조작, 칸 사이 부드러운 이동, 발자국
 - [ ] 4단계: 부위별 여자아이 캐릭터와 상태별 애니메이션
