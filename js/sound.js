@@ -39,11 +39,9 @@
     }
     return ctx;
   }
-  // resume/suspend는 Promise를 돌려준다. 페이지가 닫히는 중이면 실패하는데, 무시해도 된다
-  function quiet(p) { if (p && p.catch) p.catch(function () {}); }
   function ready() {
     var c = audio();
-    if (c && c.state === 'suspended') { try { quiet(c.resume()); } catch (_) {} }
+    if (c && c.state === 'suspended') { try { c.resume(); } catch (_) {} }
     return c && c.state !== 'closed' ? c : null;
   }
 
@@ -234,58 +232,13 @@
   }
   function cheerLine() { lastCheer = pick(CHEER_MID, lastCheer); return lastCheer; }
 
-  /* ---------- 무음 모드에서도 소리 나게 (iOS) ----------
-   * 아이패드가 무음(벨소리 끔)이면 Web Audio 소리(효과음·배경 음악)는 꺼지고 음성만 나온다.
-   * 이 앱은 "미디어 재생" 앱이라고 알려 무음 모드에서도 소리가 나게 한다.
-   *   iPadOS 17+: navigator.audioSession.type = 'playback'
-   *   그 전 버전: 소리 없는 <audio>를 반복 재생해 두면 같은 효과 */
-  var sessionMode = 'none', keepAlive = null;
-  function setPlaybackSession() {
-    try {
-      if (navigator.audioSession) {
-        navigator.audioSession.type = 'playback';
-        sessionMode = 'audioSession:' + navigator.audioSession.type;
-        return true;
-      }
-    } catch (_) {}
-    return false;
-  }
-  setPlaybackSession();
-  function silentWavUrl() {
-    var rate = 8000, n = rate / 2, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
-    function w(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
-    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt ');
-    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
-    w(36, 'data'); v.setUint32(40, n, true);
-    for (var i = 0; i < n; i++) v.setUint8(44 + i, 128); // 8비트 무음
-    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-  }
-  function startKeepAlive() {
-    if (sessionMode.indexOf('audioSession') === 0) return;
-    try {
-      if (!keepAlive) {
-        keepAlive = document.createElement('audio');
-        keepAlive.setAttribute('playsinline', '');
-        keepAlive.setAttribute('x-webkit-airplay', 'deny');
-        keepAlive.loop = true;
-        keepAlive.preload = 'auto';
-        keepAlive.src = silentWavUrl();
-      }
-      var p = keepAlive.play();
-      if (p && p.then) p.then(function () { sessionMode = 'html-audio'; }, function () {});
-    } catch (_) {}
-  }
-
   /* ---------- iOS 잠금 해제 ---------- */
   var speechWarm = false;
   function unlock() {
-    setPlaybackSession();
-    startKeepAlive();
     var c = audio();
     if (c && c.state !== 'running') {
       try {
-        quiet(c.resume());
+        c.resume();
         // 아주 짧은 무음을 한 번 재생해야 iOS가 확실히 열린다
         var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
         s.buffer = b; s.connect(c.destination); s.start(0);
@@ -306,12 +259,10 @@
 
   // 앱이 가려지면(홈 화면으로 나가기 등) 소리를 멈추고, 돌아오면 다시 연다
   document.addEventListener('visibilitychange', function () {
-    try { if (keepAlive && document.hidden) keepAlive.pause(); } catch (_) {}
     if (!ctx) return;
     try {
-      if (ctx.state === 'closed') return;
-      if (document.hidden) { stopSpeech(); quiet(ctx.suspend()); }
-      else quiet(ctx.resume()); // 무음 오디오는 다음 터치(unlock) 때 다시 켜진다
+      if (document.hidden) { stopSpeech(); ctx.suspend(); }
+      else ctx.resume();
     } catch (_) {}
   });
 
@@ -328,16 +279,6 @@
     get speaking() { return speaking; },
     get context() { return audio(); },
     get bus() { audio(); return bus; },
-    get voiceName() { return koVoice ? koVoice.name : null; },
-    /** 부모 설정 화면에 보여 줄 소리 상태 (문제 찾기용) */
-    status: function () {
-      return {
-        ctx: ctx ? ctx.state : '아직 없음',
-        rate: ctx ? ctx.sampleRate : 0,
-        session: sessionMode + (keepAlive ? (keepAlive.paused ? '(멈춤)' : '(재생)') : ''),
-        howler: !!window.Howler,
-        voice: koVoice ? koVoice.name : '기본'
-      };
-    }
+    get voiceName() { return koVoice ? koVoice.name : null; }
   };
 })();

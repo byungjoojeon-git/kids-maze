@@ -3,7 +3,7 @@
  *          → 업데이트는 "다음에 앱을 열 때" 반영된다 (stale-while-revalidate).
  * 글꼴·Howler.js: 한 번 받은 바깥 파일은 계속 저장해 두고 쓴다.
  * 파일을 새로 추가하면 SHELL에 넣고 VERSION을 올린다. */
-var VERSION = 'v7'; // js/app.js의 M.VERSION과 같이 올린다
+var VERSION = 'v5';
 var CACHE = 'kids-maze-' + VERSION;
 var FONT_CACHE = 'kids-maze-fonts'; // 바깥 파일(글꼴, Howler.js) — 버전이 고정된 주소라 계속 보관
 var HOWLER = 'https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js';
@@ -17,7 +17,6 @@ var SHELL = [
   'js/art.js',
   'js/rig.js',
   'js/sound.js',
-  'js/music.js',
   'js/confetti.js',
   'js/maze.js',
   'js/board.js',
