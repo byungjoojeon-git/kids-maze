@@ -4,13 +4,16 @@
   'use strict';
   var M = (window.Maze = window.Maze || {});
   M.screens = M.screens || {};
-  var U, el, board, player, goal, sayTimer = 0, arriveTimer = 0, arriving = false;
+  var U, el, board, player, extras, goal, sayTimer = 0, arriveTimer = 0, arriving = false;
+  var rules = {};           // 이 미로에 켜진 규칙 {stars, key, mover} (8-3)
+  var replay = false;       // "한 번 더"로 같은 미로를 다시 하는 중
   var role = 'kid';         // 이 미로에서 걷는 쪽: kid(아이가 친구에게) | friend(친구가 아이에게)
   var stars = [];           // 이 미로의 별 [{x, y, el, got}]
   var got = 0;
   var LEVEL_SIZES = [6, 7, 8, 9, 10, 11, 12];
 
-  /* 주소 뒤에 붙여 시험해 볼 수 있는 값: ?size=12&algo=kruskal&loops=0.1&seed=123&target=1 */
+  /* 주소 뒤에 붙여 시험해 볼 수 있는 값: ?size=12&algo=kruskal&loops=0.1&seed=123&target=1
+   * 규칙: ?key=1 ?mover=1 ?allstars=1 (0이면 끄기) */
   var Q = (function () {
     var q = {};
     location.search.replace(/[?&]([^=&]+)=([^&]*)/g, function (_, k, v) { q[k] = decodeURIComponent(v); });
@@ -22,6 +25,16 @@
     if (Q.size) return Math.max(4, Math.min(12, parseInt(Q.size, 10) || 6));
     if (d.size.mode === 'manual') return Math.max(6, Math.min(12, d.size.manual | 0));
     return LEVEL_SIZES[Math.max(0, Math.min(LEVEL_SIZES.length - 1, d.level | 0))];
+  }
+
+  /** 이 크기의 미로에 켤 규칙. auto: 열쇠와 문은 8×8부터, 무당벌레는 10×10부터 */
+  function activeRules(size) {
+    var r = M.store.data.rules;
+    function pick(q, v, from) {
+      if (Q[q] != null) return Q[q] === '1';
+      return v === 'on' || (v === 'auto' && size >= from);
+    }
+    return { stars: pick('allstars', r.stars, 99), key: pick('key', r.key, 8), mover: pick('mover', r.mover, 10) };
   }
 
   /** 이번 미로에서 누가 걷나 (부모 설정 who: kid | friend | mix=번갈아) */
@@ -75,16 +88,19 @@
       M.store.update(function (d) { d.stars += 1; });
       renderStars(got - 1);
       U.replayClass(U.$('.star-card', el), 'pop');
+      extras.stars(got, stars.length);
     }
   }
 
   function buildMaze(fresh) {
     var d = M.store.data;
     // "한 번 더"(fresh=false)는 같은 미로를 같은 역할로
-    if (fresh || !M.maze.current) role = whoNext();
+    replay = !fresh && !!M.maze.current;
+    if (!replay) role = whoNext();
     var seed = Q.seed ? parseInt(Q.seed, 10) >>> 0 : (fresh || !d.seed ? M.maze.newSeed() : d.seed);
     M.store.update(function (s) { s.seed = seed; });
-    var size = mazeSize();
+    // 같은 미로를 다시 할 때는 크기도 그대로 (그 사이 자동 난이도가 바뀌었어도)
+    var size = replay ? M.maze.current.w : mazeSize();
     var maze = M.maze.pick({
       w: size, h: size, seed: seed,
       algo: Q.algo || d.maze.algo,
@@ -102,12 +118,14 @@
     goal.innerHTML = goalArt();
     board.place(goal, maze.goal.x, maze.goal.y, 0.95, 1.24);
     board.layer.appendChild(goal);
+    rules = activeRules(size);
+    extras.setup(maze, rules, player); // 문·열쇠·무당벌레·비눗방울 (주인공보다 아래 층)
     player.start(maze, role);
     renderBubble();
     if (window.console) {
       console.info('[maze] ' + maze.w + 'x' + maze.h + ' ' + maze.algo + ' seed=' + maze.seed +
         ' path=' + maze.pathLength + ' deadEnds=' + maze.deadEnds + ' forks=' + maze.forks +
-        ' score=' + maze.score + ' (후보 ' + maze.scoreRange.join('~') + ')');
+        ' score=' + maze.score + ' (후보 ' + maze.scoreRange.join('~') + ') rules=' + JSON.stringify(rules));
     }
   }
 
@@ -137,22 +155,42 @@
 
   M.screens.play = {
     id: 'screen-play',
+    fixedSize: !!Q.size, // 주소로 크기를 정해 시험 중이면 자동 난이도를 건드리지 않음
     init: function (root) {
       U = M.util;
       el = root;
       var area = U.$('#board-area', el);
       board = M.Board(area);
+      extras = M.Extras(board, {
+        say: function (t) { M.sound.say(t); },
+        sfx: function (n) { M.sound.sfx(n); },
+        // 오른쪽 카드의 열쇠 자리: null 숨김 / false 아직 / true 주움. wiggle: 흔들어 알려 줌
+        keyCard: function (have, wiggle) {
+          var k = U.$('#play-key', el);
+          k.hidden = have === null;
+          if (have === null) return;
+          if (wiggle) { U.replayClass(k, 'wiggle'); return; }
+          k.innerHTML = M.art.key({ dim: !have });
+          if (have) U.replayClass(k, 'pop');
+        },
+        wiggleStars: function () { U.replayClass(U.$('#play-slots', el), 'wiggle'); }
+      });
+      M.extras = extras; // 콘솔에서 확인용
       player = M.Player(board, area, {
+        gate: function (from, to, dir) { return extras.gate(from, to, dir); },
+        canArrive: function () { return extras.canArrive(); },
         onStep: function () {
           M.sound.sfx('step');
         },
         onBump: function () { M.sound.sfx('bump'); },
-        onEnter: collect,
+        onEnter: function (cell) { collect(cell); extras.enter(cell); },
         onArrive: function (stats) {
           // 축하 화면(반짝 스티커)·자동 난이도에서 쓸 기록
           M.lastResult = {
             size: M.maze.current.w, steps: stats.steps, optimal: stats.optimal,
-            bumps: stats.bumps, ms: stats.ms, stars: got, starsTotal: stars.length, who: role
+            bumps: stats.bumps, ms: stats.ms, stars: got, starsTotal: stars.length, who: role,
+            ideal: M.level.ideal(M.maze.current, rules), key: !!(rules.key && M.maze.current.door),
+            mover: !!(rules.mover && M.maze.current.mover), allStars: !!rules.stars, replay: replay
           };
           if (window.console) console.info('[arrive]', JSON.stringify(M.lastResult));
           M.sound.stop();
@@ -191,6 +229,7 @@
         // 부모 설정에서 돌아옴: 하던 미로·모은 별 그대로, 친구·주인공 그림만 새로
         goal.innerHTML = goalArt();
         player.resume();
+        extras.resume();
         renderBubble();
         renderStars(-1);
       } else {
@@ -207,6 +246,7 @@
       arriveTimer = 0;
       arriving = false;
       player.stop();
+      extras.stop();
       M.sound.stop();
     }
   };

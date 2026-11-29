@@ -1,5 +1,5 @@
 /* 4. 부모 설정 화면 — 톱니바퀴를 2초 길게 눌러야 열린다.
- * 탭 5개: 아이(사진·이름·원피스 색) / 친구(도착 친구) / 미로(크기·모양·돌아가는 길·손가락 감도)
+ * 탭 6개: 아이(사진·이름·원피스 색) / 친구(도착 친구) / 미로(크기·모양·돌아가는 길·손가락 감도) / 규칙(별·열쇠·무당벌레)
  *         / 소리(목소리·효과음 켜기·끄기) / 관리(지우기, 저장 상태)
  * 사진은 M.media(이 기기의 IndexedDB)에만 저장된다. */
 (function () {
@@ -52,6 +52,16 @@
     mark($all('[data-algo]'), function (b) { return b.getAttribute('data-algo') === d.maze.algo; });
     mark($all('[data-loops]'), function (b) { return Math.abs(parseFloat(b.getAttribute('data-loops')) - d.maze.loops) < 0.01; });
     mark($all('[data-sens]'), function (b) { return b.getAttribute('data-sens') === d.control.sens; });
+    var n = 6 + Math.max(0, Math.min(6, d.level | 0));
+    U.$('#set-level-note', el).textContent = d.size.mode === 'auto'
+      ? '자동: 지금 ' + n + '×' + n + '. 3번 이어서 빨리 끝내면 한 칸 커지고, 오래 헤매면 한 칸 작아져요. 바꾼 설정은 다음 미로부터 적용돼요.'
+      : '크기를 정해 두면 자동으로 바뀌지 않아요. 바꾼 설정은 다음 미로부터 적용돼요.';
+  }
+  function renderRules() {
+    $all('[data-rule]').forEach(function (row) {
+      var v = M.store.data.rules[row.getAttribute('data-rule')];
+      mark(Array.prototype.slice.call(row.querySelectorAll('[data-v]')), function (b) { return b.getAttribute('data-v') === v; });
+    });
   }
   function renderSound() {
     $all('[data-sound]').forEach(function (row) {
@@ -68,7 +78,7 @@
       ' · 사진: ' + where + ' · 스티커 ' + M.store.data.stickers.length + '개 · 끝낸 미로 ' + M.store.data.cleared + '개';
   }
   function render() {
-    ({ kid: renderKid, friend: renderFriend, maze: renderMaze, sound: renderSound, manage: renderManage })[tab]();
+    ({ kid: renderKid, friend: renderFriend, maze: renderMaze, rules: renderRules, sound: renderSound, manage: renderManage })[tab]();
     U.$('#set-foot', el).textContent = M.store.persistent
       ? '설정은 이 기기에 저장돼요.'
       : '지금은 저장이 안 돼요(사생활 보호 모드 등). 앱을 닫으면 설정이 사라져요.';
@@ -182,6 +192,14 @@
       });
       $all('[data-sens]').forEach(function (b) {
         U.onTap(b, function () { M.store.update(function (d) { d.control.sens = b.getAttribute('data-sens'); }); render(); });
+      });
+
+      // 규칙
+      $all('[data-rule]').forEach(function (row) {
+        var key = row.getAttribute('data-rule');
+        Array.prototype.forEach.call(row.querySelectorAll('[data-v]'), function (b) {
+          U.onTap(b, function () { M.store.update(function (d) { d.rules[key] = b.getAttribute('data-v'); }); render(); });
+        });
       });
 
       // 소리

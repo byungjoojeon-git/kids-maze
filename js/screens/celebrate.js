@@ -42,6 +42,12 @@
         d.stickers.push(id);
       });
 
+      // 8-4 자동 난이도: 커질 때만 살짝 알려 줌 (작아질 때는 아이에게 표시하지 않음)
+      var up = M.level.record(r, { fixed: !!M.screens.play.fixedSize }) > 0;
+      var lv = U.$('#yay-level', el);
+      lv.hidden = !up;
+      if (up) U.replayClass(lv, 'pop');
+
       U.$('#sticker-label', el).textContent = shiny ? '반짝 스티커!' : '새 스티커!';
       U.$('#sticker-card', el).classList.toggle('shiny', shiny);
       var row = '';

@@ -29,6 +29,8 @@
   <script defer src="js/maze.js"></script>
   <script defer src="js/board.js"></script>
   <script defer src="js/player.js"></script>
+  <script defer src="js/extras.js"></script>
+  <script defer src="js/level.js"></script>
   <script defer src="js/screens/start.js"></script>
   <script defer src="js/screens/play.js"></script>
   <script defer src="js/screens/celebrate.js"></script>
@@ -94,6 +96,7 @@
           <span class="star-big" data-art="star"></span>
           <span class="star-count" id="play-stars">0</span>
           <span class="star-slots" id="play-slots"></span>
+          <span class="key-slot" id="play-key" hidden></span>
         </div>
         <button type="button" class="btn white new-btn" id="play-new" aria-label="새 미로">
           <span class="btn-icon big" data-art="newMaze"></span>
@@ -109,6 +112,7 @@
     <div class="stage"><div class="stage-inner">
       <h1 class="title yay-title" id="yay-title">해냈어!</h1>
       <div class="yay-hero" id="yay-hero"></div>
+      <p class="yay-level" id="yay-level" hidden>미로가 조금 커져요!</p>
       <div class="yay-rabbit jump delay" data-art="friend" data-art-opts='{"pose":"cheer"}'></div>
       <div class="sticker-card" id="sticker-card">
         <p class="sticker-label" id="sticker-label">새 스티커!</p>
@@ -126,7 +130,7 @@
     </div></div>
   </section>
 
-  <!-- 4. 부모 설정 화면: 탭 5개 (아이 / 친구 / 미로 / 소리 / 관리) -->
+  <!-- 4. 부모 설정 화면: 탭 6개 (아이 / 친구 / 미로 / 규칙 / 소리 / 관리) -->
   <section class="screen" id="screen-settings">
     <div class="bg bg-settings"></div>
     <div class="stage"><div class="stage-inner">
@@ -136,6 +140,7 @@
           <button type="button" class="set-tab on" data-tab="kid">아이</button>
           <button type="button" class="set-tab" data-tab="friend">친구</button>
           <button type="button" class="set-tab" data-tab="maze">미로</button>
+          <button type="button" class="set-tab" data-tab="rules">규칙</button>
           <button type="button" class="set-tab" data-tab="sound">소리</button>
           <button type="button" class="set-tab" data-tab="manage">관리</button>
         </nav>
@@ -229,7 +234,32 @@
             <button type="button" class="chip wide" data-sens="careful">신중하게</button>
           </div>
         </div>
-        <p class="set-note">자동: 6×6부터 시작해서 잘하면 조금씩 커져요(8단계). 바꾼 설정은 다음 미로부터 적용돼요.</p>
+        <p class="set-note" id="set-level-note">자동: 6×6부터 시작해서, 3번 이어서 빨리 끝내면 한 칸 커지고 오래 헤매면 한 칸 작아져요. 바꾼 설정은 다음 미로부터 적용돼요.</p>
+      </div>
+
+      <!-- 규칙(8-3): 별 다 모으기, 열쇠와 문, 길을 건너는 무당벌레 -->
+      <div class="set-panel" data-panel="rules">
+        <div class="set-line"><h2>별 모으기</h2>
+          <div class="chips" data-rule="stars">
+            <button type="button" class="chip wide" data-v="off">모으면 좋아요</button>
+            <button type="button" class="chip wide" data-v="on">다 모아야 도착</button>
+          </div>
+        </div>
+        <div class="set-line"><h2>열쇠와 문</h2>
+          <div class="chips" data-rule="key">
+            <button type="button" class="chip wide" data-v="auto">자동 (8×8부터)</button>
+            <button type="button" class="chip wide" data-v="on">늘 켜기</button>
+            <button type="button" class="chip wide" data-v="off">끄기</button>
+          </div>
+        </div>
+        <div class="set-line"><h2>무당벌레</h2>
+          <div class="chips" data-rule="mover">
+            <button type="button" class="chip wide" data-v="auto">자동 (10×10부터)</button>
+            <button type="button" class="chip wide" data-v="on">늘 켜기</button>
+            <button type="button" class="chip wide" data-v="off">끄기</button>
+          </div>
+        </div>
+        <p class="set-note">· 다 모아야 도착: 별을 다 모을 때까지 친구가 비눗방울 안에 있어요. 다 모으면 톡 터져요.<br>· 열쇠와 문: 길을 막은 문이 있어요. 막다른 길에 숨은 열쇠를 주우면 문이 열려요.<br>· 무당벌레: 길을 천천히 건너요. 지나갈 때까지 기다렸다 가요. 실패는 없어요. 바뀐 규칙은 다음 미로부터 적용돼요.</p>
       </div>
 
       <!-- 소리: 켜기/끄기 -->

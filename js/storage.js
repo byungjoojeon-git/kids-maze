@@ -17,11 +17,14 @@
       round: 0,                 // 지금 묶음(5판)에서 끝낸 판 수 0~5
       cleared: 0,               // 지금까지 끝낸 미로 수
       level: 0,                 // 자동 난이도 단계 0~6 → 6×6 ~ 12×12
+      streak: 0,                // 자동 난이도: 연달아 빨리 끝낸 판 수 (3이 되면 단계 올림)
       seed: 0,                  // 지금 미로의 seed ("한 번 더"는 같은 미로)
       maze: { algo: 'prim', loops: 0 },  // 모양: prim(짧은 길·갈림길 많음) | kruskal(중간) | dfs(긴 길·갈림길 적음), 돌아가는 길 비율 0~0.3
       sound: { voice: true, sfx: true, bgm: true },
       size: { mode: 'auto', manual: 6 },
-      control: { sens: 'normal' }        // 손가락 감도: easy(잘 따라옴) | normal | careful(신중하게)
+      control: { sens: 'normal' },       // 손가락 감도: easy(잘 따라옴) | normal | careful(신중하게)
+      // 놀이 규칙(8-3): stars 별을 다 모아야 도착 off|on, key 열쇠와 문 / mover 길을 건너는 무당벌레 auto(크기 따라)|on|off
+      rules: { stars: 'off', key: 'auto', mover: 'auto' }
     };
   }
 
@@ -69,7 +72,7 @@
     /** 스티커·진행 기록만 처음으로 (이름·사진·설정은 그대로) */
     resetProgress: function () {
       var d = defaults();
-      ['stickers', 'stars', 'round', 'cleared', 'level', 'seed'].forEach(function (k) { data[k] = d[k]; });
+      ['stickers', 'stars', 'round', 'cleared', 'level', 'streak', 'seed'].forEach(function (k) { data[k] = d[k]; });
       save();
     }
   };

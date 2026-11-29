@@ -100,6 +100,8 @@
       if (anim || locked || !maze.canMove(cell.x, cell.y, dir)) return false;
       var d = M.maze.DIRS.filter(function (k) { return k.name === dir; })[0];
       var to = { x: cell.x + d.dx, y: cell.y + d.dy };
+      // 8-3 규칙: 잠긴 문·길을 건너는 무당벌레는 벽처럼 막는다 (열쇠가 있으면 gate가 문을 열고 통과시킴)
+      if (opts.gate && !opts.gate({ x: cell.x, y: cell.y }, to, dir)) return false;
       if (d.dx) facing = d.dx;
       board.addFootprint(cell.x, cell.y, dir);
       anim = { from: { x: cell.x, y: cell.y }, to: to, dir: dir, t0: performance.now() };
@@ -169,7 +171,8 @@
         anim = null;
         place();
         if (opts.onEnter) opts.onEnter(cell);
-        if (cell.x === maze.goal.x && cell.y === maze.goal.y) {
+        // 도착점이 잠겨 있으면(별을 다 모아야 열림) 그냥 서 있는다
+        if (cell.x === maze.goal.x && cell.y === maze.goal.y && (!opts.canArrive || opts.canArrive())) {
           arrive();
           return;
         }
@@ -266,6 +269,11 @@
       /** 창 크기가 바뀌어 칸 크기가 달라졌을 때 */
       relayout: function () { if (maze && !anim) place(); },
       get cell() { return { x: cell.x, y: cell.y }; },
+      /** 칸 (x,y)에 주인공이 있거나 그 칸을 드나드는 중인지 (무당벌레가 기다릴 때 씀) */
+      busy: function (x, y) {
+        function at(c) { return c && c.x === x && c.y === y; }
+        return at(cell) || (anim && (at(anim.from) || at(anim.to)));
+      },
       get role() { return role; },
       get stats() { return stats; },
       tryStep: tryStep

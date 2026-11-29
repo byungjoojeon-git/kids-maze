@@ -93,6 +93,58 @@
     );
   }
 
+  /* ---------- 8-3 규칙: 열쇠 · 문 · 무당벌레 · 비눗방울(잠긴 도착점) ---------- */
+  function key(opts) {
+    var dim = opts && opts.dim;
+    var f = dim ? '#ffffff' : C.star, s = dim ? '#c9d7ea' : '#d99400';
+    return '<svg class="art key" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-35 50 50)" stroke="' + s + '" stroke-linejoin="round">' +
+      '<rect x="44" y="43" width="46" height="14" rx="6" fill="' + f + '" stroke-width="5"/>' +
+      '<rect x="70" y="52" width="9" height="17" rx="3" fill="' + f + '" stroke-width="4"/>' +
+      '<rect x="82" y="52" width="8" height="12" rx="3" fill="' + f + '" stroke-width="4"/>' +
+      '<circle cx="30" cy="50" r="20" fill="' + f + '" stroke-width="6"/>' +
+      '<circle cx="30" cy="50" r="7" fill="' + (dim ? '#eef4fb' : '#fff7e0') + '" stroke-width="4"/>' +
+      (dim ? '' : '<ellipse cx="22" cy="40" rx="5" ry="8" fill="#fff" stroke="none" opacity=".6" transform="rotate(-20 22 40)"/>') +
+      '</g></svg>';
+  }
+  /** 나무 문(자물쇠). o: 'v' 세로로 선 문(좌우로 지나가는 길) | 'h' 가로로 누운 문(위아래로 지나가는 길) */
+  function door(o) {
+    var v = o !== 'h';
+    var W = v ? 40 : 100, H = v ? 100 : 40;
+    var planks = '';
+    for (var i = 1; i < 3; i++) {
+      planks += v ? '<line x1="6" y1="' + (i * 33) + '" x2="34" y2="' + (i * 33) + '"/>' : '<line x1="' + (i * 33) + '" y1="6" x2="' + (i * 33) + '" y2="34"/>';
+    }
+    return '<svg class="art door" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
+      '<rect x="3" y="3" width="' + (W - 6) + '" height="' + (H - 6) + '" rx="12" fill="#d9965a" stroke="#8a5a2b" stroke-width="5"/>' +
+      '<g stroke="#b9773f" stroke-width="3" stroke-linecap="round">' + planks + '</g>' +
+      '<circle cx="' + W / 2 + '" cy="' + H / 2 + '" r="12" fill="' + C.star + '" stroke="#d99400" stroke-width="4"/>' +
+      '<path d="M' + W / 2 + ' ' + (H / 2 - 4) + ' v8" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+  /** 무당벌레 (오른쪽을 봄) */
+  function ladybug() {
+    return '<svg class="art bug" viewBox="0 0 100 100" aria-hidden="true">' +
+      '<g stroke="' + C.ink + '" stroke-width="5" stroke-linecap="round" fill="none">' +
+      '<path d="M26 76 l-6 11 M45 78 v11 M64 76 l6 11"/>' +
+      '<path d="M88 56 q3 -13 10 -15 M82 54 q-3 -13 3 -19"/></g>' +
+      '<path d="M8 76 A37 37 0 0 1 82 76 Z" fill="#ff5a5f" stroke="' + C.ink + '" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M45 40 V76" stroke="' + C.ink + '" stroke-width="4"/>' +
+      '<g fill="' + C.ink + '"><circle cx="28" cy="59" r="6.5"/><circle cx="22" cy="70" r="4"/><circle cx="60" cy="53" r="6.5"/><circle cx="64" cy="67" r="5"/></g>' +
+      '<ellipse cx="28" cy="48" rx="7" ry="4" fill="#fff" opacity=".55" transform="rotate(-25 28 48)"/>' +
+      '<circle cx="84" cy="66" r="13" fill="' + C.ink + '"/>' +
+      '<circle cx="88" cy="62" r="5" fill="#fff"/><circle cx="89.5" cy="62.5" r="2.6" fill="' + C.ink + '"/>' +
+      '<circle cx="89" cy="71" r="3" fill="' + C.blush + '"/>' +
+      '</svg>';
+  }
+  /** 비눗방울: 별을 다 모으기 전까지 도착점의 친구를 감싼다 */
+  function bubble() {
+    return '<svg class="art soap" viewBox="0 0 100 100" aria-hidden="true">' +
+      '<circle cx="50" cy="50" r="46" fill="#bfe6ff" fill-opacity=".32" stroke="#8fd0ff" stroke-width="4"/>' +
+      '<path d="M22 36 A32 32 0 0 1 44 16" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".9"/>' +
+      '<circle cx="74" cy="74" r="5" fill="#fff" opacity=".8"/>' +
+      '</svg>';
+  }
+
   /* ---------- 아이콘 (viewBox 0 0 64 64, 색은 currentColor) ---------- */
   function icon(inner) {
     return '<svg class="art icon" viewBox="0 0 64 64" aria-hidden="true">' + inner + '</svg>';
@@ -258,6 +310,7 @@
   M.art = {
     colors: C, STICKERS: STICKERS, starPoints: starPoints,
     hero: hero, rabbit: rabbit, star: star,
+    key: key, door: door, ladybug: ladybug, bubble: bubble,
     friend: friend, friendReady: friendReady, friendKind: friendKind, friendGuide: friendGuide, seekGuide: seekGuide,
     FRIEND_NAME: FRIEND_NAME, FRIEND_ART: FRIEND_ART,
     home: home, gear: gear, speaker: speaker, again: again, next: next, play: play, close: close,

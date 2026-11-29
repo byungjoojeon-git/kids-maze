@@ -148,8 +148,8 @@
     return count;
   }
 
-  /** BFS: 각 칸까지 걸음 수와 이전 칸. */
-  function bfs(g, sx, sy) {
+  /** BFS: 각 칸까지 걸음 수와 이전 칸. block: 막을 통로 하나 {x, y, x2, y2} (문 자리 시험용) */
+  function bfs(g, sx, sy, block) {
     var dist = new Int32Array(g.w * g.h).fill(-1);
     var prev = new Int32Array(g.w * g.h).fill(-1);
     var q = [g.idx(sx, sy)];
@@ -161,12 +161,18 @@
         if (!g.canMove(x, y, d)) continue;
         var j = g.idx(x + d.dx, y + d.dy);
         if (dist[j] !== -1) continue;
+        if (block && crosses(block, x, y, x + d.dx, y + d.dy)) continue;
         dist[j] = dist[i] + 1;
         prev[j] = i;
         q.push(j);
       }
     }
     return { dist: dist, prev: prev };
+  }
+  /** 칸 (ax,ay)→(bx,by) 이동이 통로 e({x,y,x2,y2})를 지나는지 (방향 무관) */
+  function crosses(e, ax, ay, bx, by) {
+    return (ax === e.x && ay === e.y && bx === e.x2 && by === e.y2) ||
+      (ax === e.x2 && ay === e.y2 && bx === e.x && by === e.y);
   }
 
   /** 출발점 기준으로 도착점·정답 경로·막다른 길·점수를 채운다. */
@@ -223,7 +229,69 @@
     g.loopsAdded = addLoops(g, r, opts.loops || 0);
     analyze(g);
     placeStars(g, rng(seed ^ 0x5bd1e995));
+    placeExtras(g, rng(seed ^ 0x27d4eb2f));
     return g;
+  }
+
+  /** 8-3 규칙용 자리 (쓸지는 플레이 화면이 정한다. 항상 계산해 두어 seed가 같으면 같은 자리)
+   *  g.door  {x, y, x2, y2, dir}: 정답 길 55~70% 쯤의 통로. 가능하면 이 문을 지나야만 도착점에 갈 수 있는 곳
+   *  g.key   {x, y}: 문을 지나지 않고 갈 수 있는 막다른 길 끝(없으면 문 앞 정답 길 위). 별·출발점 옆 제외
+   *  g.mover {x, y, axis}: 정답 길의 곧은 칸(양옆이 덤불). 무당벌레가 덤불에서 나와 길을 가로질러 건넌다
+   *          axis 'v' = 위아래로 건넘(길이 가로), 'h' = 좌우로 건넘(길이 세로) */
+  function placeExtras(g, r) {
+    var P = g.path, L = P.length - 1;
+    g.door = g.key = g.mover = null;
+    function k(c) { return c.x + ',' + c.y; }
+    var star = {}, onP = {};
+    (g.stars || []).forEach(function (s) { star[k(s)] = 1; });
+    P.forEach(function (c, i) { onP[k(c)] = i + 1; });
+    var goalI = g.idx(g.goal.x, g.goal.y);
+
+    // 1) 문과 열쇠
+    if (L >= 6) {
+      var cand = [];
+      for (var i = Math.max(2, Math.round(L * 0.45)); i <= Math.min(L - 2, Math.round(L * 0.75)); i++) cand.push(i);
+      cand.sort(function (a, b) { return Math.abs(a - 0.6 * L) - Math.abs(b - 0.6 * L); });
+      for (var pass = 0; pass < 2 && !g.door; pass++) {
+        for (var ci = 0; ci < cand.length && !g.door; ci++) {
+          var a = P[cand[ci]], b = P[cand[ci] + 1];
+          var e = { x: a.x, y: a.y, x2: b.x, y2: b.y };
+          var dist = bfs(g, g.start.x, g.start.y, e).dist;
+          if (pass === 0 && dist[goalI] !== -1) continue; // 돌아가는 길로 문을 피할 수 있으면 다음 후보
+          var ends = [];
+          for (var y = 0; y < g.h; y++) {
+            for (var x = 0; x < g.w; x++) {
+              var di = dist[g.idx(x, y)];
+              if (di < 3 || star[x + ',' + y] || onP[x + ',' + y] || g.openCount(x, y) !== 1) continue;
+              ends.push({ x: x, y: y });
+            }
+          }
+          var key = ends.length ? ends[Math.floor(r() * ends.length)] : null;
+          if (!key) { // 막다른 길이 없으면 문 앞 정답 길 위(가운데쯤)
+            for (var j = Math.round(cand[ci] / 2); j >= 2 && !key; j--) if (!star[k(P[j])]) key = P[j];
+          }
+          if (!key) continue;
+          var dd = DIRS.filter(function (q) { return q.dx === b.x - a.x && q.dy === b.y - a.y; })[0];
+          e.dir = dd.name;
+          g.door = e;
+          g.key = { x: key.x, y: key.y };
+        }
+      }
+    }
+
+    // 2) 무당벌레가 건너는 칸
+    var want = g.door ? 0.35 : 0.5, best = null, bestD = 1e9;
+    for (var m = 3; m <= L - 2; m++) {
+      var c = P[m], p = P[m - 1], n = P[m + 1];
+      if (star[k(c)] || g.openCount(c.x, c.y) !== 2) continue;
+      if (g.key && g.key.x === c.x && g.key.y === c.y) continue;
+      if (g.door && ((c.x === g.door.x && c.y === g.door.y) || (c.x === g.door.x2 && c.y === g.door.y2))) continue;
+      var axis = p.y === n.y ? 'v' : p.x === n.x ? 'h' : null; // 곧은 칸만
+      if (!axis) continue;
+      var dm = Math.abs(m - want * L) + r() * 0.5;
+      if (dm < bestD) { bestD = dm; best = { x: c.x, y: c.y, axis: axis }; }
+    }
+    g.mover = best;
   }
 
   /** 길 위의 별: 크기의 절반쯤(6×6 → 3개, 12×12 → 6개).
@@ -300,6 +368,8 @@
 
   M.maze = {
     N: N, E: E, S: S, W: W, DIRS: DIRS,
-    rng: rng, generate: generate, pick: pick, newSeed: newSeed
+    rng: rng, generate: generate, pick: pick, newSeed: newSeed,
+    /** 칸 (x,y)에서 각 칸까지 걸음 수 (Int32Array, 갈 수 없으면 -1) */
+    distances: function (g, x, y) { return bfs(g, x, y).dist; }
   };
 })();
