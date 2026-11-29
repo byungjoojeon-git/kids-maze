@@ -63,6 +63,11 @@
     if (!name) return '';
     return name + (hasBatchim(name) ? '아' : '야');
   }
+  /** 문장 속 이름: 서윤 → 서윤이, 지우 → 지우 ("서윤이 찾으러 가자!") */
+  function nameI(name) {
+    name = (name || '').trim();
+    return name + (hasBatchim(name) ? '이' : '');
+  }
 
   /** 누르는 느낌이 나는 탭. click 대신 pointer 이벤트로 바로 반응한다. */
   function onTap(el, fn) {
@@ -144,7 +149,7 @@
     STAGE_W: STAGE_W, STAGE_H: STAGE_H,
     fitStage: fitStage, toStage: toStage,
     get scale() { return scale; },
-    hasBatchim: hasBatchim, callName: callName,
+    hasBatchim: hasBatchim, callName: callName, nameI: nameI,
     onTap: onTap, onLongPress: onLongPress,
     fillArt: fillArt, $: $, replayClass: replayClass
   };

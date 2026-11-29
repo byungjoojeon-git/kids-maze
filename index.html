@@ -93,6 +93,7 @@
         <div class="star-card">
           <span class="star-big" data-art="star"></span>
           <span class="star-count" id="play-stars">0</span>
+          <span class="star-slots" id="play-slots"></span>
         </div>
         <button type="button" class="btn white new-btn" id="play-new" aria-label="새 미로">
           <span class="btn-icon big" data-art="newMaze"></span>
@@ -110,8 +111,9 @@
       <div class="yay-hero" id="yay-hero"></div>
       <div class="yay-rabbit jump delay" data-art="friend" data-art-opts='{"pose":"cheer"}'></div>
       <div class="sticker-card" id="sticker-card">
-        <p class="sticker-label">새 스티커!</p>
+        <p class="sticker-label" id="sticker-label">새 스티커!</p>
         <div class="sticker-new" id="sticker-new"></div>
+        <div class="yay-stars" id="yay-stars"></div>
       </div>
       <div class="yay-buttons">
         <button type="button" class="btn white" id="yay-again">
@@ -185,7 +187,14 @@
           <button type="button" class="btn small white" id="set-parents-del">엄마·아빠 사진 지우기</button>
           <input type="file" accept="image/*" id="set-parents-file" class="set-file">
         </div>
-        <p class="set-note center">도착점에서 기다리는 친구예요. 말풍선과 안내 말도 친구에 맞게 바뀌어요.</p>
+        <div class="set-line"><h2>누가 찾아갈까요</h2>
+          <div class="chips" id="set-who">
+            <button type="button" class="chip wide" data-who="kid">아이가 친구에게</button>
+            <button type="button" class="chip wide" data-who="friend">친구가 아이에게</button>
+            <button type="button" class="chip wide" data-who="mix">번갈아</button>
+          </div>
+        </div>
+        <p class="set-note center">"친구가 아이에게"는 아이가 친구를 움직여 기다리는 주인공을 찾아가요. 말풍선과 안내 말도 바뀌어요.</p>
       </div>
 
       <!-- 미로: 크기, 모양, 돌아가는 길, 손가락 감도 -->

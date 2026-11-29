@@ -44,6 +44,8 @@
     var finger = null;   // { id, x, y, t0, steps }
     var lastBump = 0;
     var stats = null;
+    var role = 'kid';    // kid: 여자아이가 걷는다 / friend: 친구(토끼·엄마 아빠 사진 등)가 걷는다
+    var actT = 0;
 
     // 요소 구조: el(위치) > flip(좌우 반전) > squash > 부위별 캐릭터(.rig.girl)
     var el = document.createElement('div');
@@ -71,6 +73,23 @@
       var p = board.cellCenter(x, y);
       return { x: p.x, y: p.y + board.cell * 0.36 };
     }
+    /** 걷는 캐릭터 그림: 여자아이 또는 지금 친구 */
+    function actorArt() {
+      return role === 'friend' ? M.art.friend() : M.art.hero({}); // 아이 사진이 있으면 그 얼굴
+    }
+    /** 자세 바꾸기. 여자아이는 M.rig 상태 머신, 친구는 CSS(data-act)로 통통 걷기·찌그러짐·만세 */
+    function act(state, ms) {
+      M.rig.set(squash, state, ms);
+      if (role !== 'friend') return;
+      clearTimeout(actT);
+      squash.setAttribute('data-act', state);
+      if (state === 'cheer') {
+        var r = squash.querySelector('.rig');
+        if (r) r.classList.add('cheer');
+        return;
+      }
+      actT = setTimeout(function () { squash.removeAttribute('data-act'); }, state === 'walk' ? ms : 450);
+    }
     function place() {
       var f = foot(cell.x, cell.y);
       render(f.x, f.y, 0);
@@ -86,7 +105,7 @@
       anim = { from: { x: cell.x, y: cell.y }, to: to, dir: dir, t0: performance.now() };
       stats.steps++;
       if (finger) finger.steps++;
-      M.rig.set(squash, 'walk', STEP_MS + 90);
+      act('walk', STEP_MS + 90);
       dust(cell.x, cell.y, d.dx);
       if (opts.onStep) opts.onStep(dir, to);
       return true;
@@ -111,7 +130,7 @@
       if (now - lastBump < BUMP_GAP) return;
       lastBump = now;
       stats.bumps++;
-      M.rig.set(squash, 'bump');
+      act('bump');
       if (opts.onBump) opts.onBump(dir);
     }
 
@@ -149,6 +168,7 @@
         cell = anim.to;
         anim = null;
         place();
+        if (opts.onEnter) opts.onEnter(cell);
         if (cell.x === maze.goal.x && cell.y === maze.goal.y) {
           arrive();
           return;
@@ -163,7 +183,7 @@
       stats.ms = Math.round(performance.now() - stats.t0);
       stats.optimal = maze.pathLength;
       board.addFootprint(cell.x, cell.y, 'up');
-      M.rig.set(squash, 'cheer');
+      act('cheer');
       if (opts.onArrive) opts.onArrive(stats);
     }
 
@@ -206,15 +226,18 @@
 
     return {
       el: el,
-      /** 새 미로에서 출발점에 세운다. */
-      start: function (m) {
+      /** 새 미로에서 출발점에 세운다. who: 'kid'(여자아이가 걷기, 기본) | 'friend'(친구가 걷기) */
+      start: function (m, who) {
         maze = m;
+        role = who === 'friend' ? 'friend' : 'kid';
         cell = { x: m.start.x, y: m.start.y };
         facing = 1;
         anim = null;
         finger = null;
+        clearTimeout(actT);
         squash.className = 'hero-squash';
-        squash.innerHTML = M.art.hero({}); // 부모 설정에 아이 사진이 있으면 그 얼굴
+        squash.removeAttribute('data-act');
+        squash.innerHTML = actorArt();
         board.clearFootprints();
         board.layer.appendChild(el);
         stats = { steps: 0, bumps: 0, t0: performance.now(), ms: 0, optimal: m.pathLength };
@@ -228,7 +251,8 @@
         if (!maze) return;
         anim = null;
         finger = null;
-        squash.innerHTML = M.art.hero({});
+        squash.removeAttribute('data-act');
+        squash.innerHTML = actorArt();
         place();
         locked = false;
         cancelAnimationFrame(raf);
@@ -242,6 +266,7 @@
       /** 창 크기가 바뀌어 칸 크기가 달라졌을 때 */
       relayout: function () { if (maze && !anim) place(); },
       get cell() { return { x: cell.x, y: cell.y }; },
+      get role() { return role; },
       get stats() { return stats; },
       tryStep: tryStep
     };

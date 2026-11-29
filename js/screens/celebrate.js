@@ -10,6 +10,16 @@
     return call ? call + ', 해냈어!' : '해냈어!';
   }
 
+  /** 새 스티커 종류: 아직 없는 것 중에서 무작위 (다 모았으면 아무거나) */
+  function pickSticker() {
+    var have = {};
+    M.store.data.stickers.forEach(function (s) { have[s.replace('*', '')] = 1; });
+    var all = M.art.STICKERS;
+    var fresh = all.filter(function (k) { return !have[k]; });
+    var list = fresh.length ? fresh : all;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
   M.screens.celebrate = {
     id: 'screen-celebrate',
     init: function (root) {
@@ -21,20 +31,30 @@
       window.addEventListener('resize', function () { if (el.classList.contains('active')) confetti.resize(); });
     },
     enter: function () {
-      // 임시 보상: 스티커를 순서대로 하나씩 (8단계에서 실제 규칙으로 교체)
-      var kinds = M.art.STICKERS;
-      var kind = kinds[M.store.data.cleared % kinds.length];
+      var r = M.lastResult || {};
+      var total = r.starsTotal || 0, got = r.stars || 0;
+      var kind = pickSticker();
+      var shiny = total > 0 && got >= total; // 별을 다 모으면 반짝 스티커
+      var id = kind + (shiny ? '*' : '');
       M.store.update(function (d) {
         d.cleared += 1;
         d.round = Math.min(5, d.round + 1);
-        d.stickers.push(kind);
+        d.stickers.push(id);
       });
+
+      U.$('#sticker-label', el).textContent = shiny ? '반짝 스티커!' : '새 스티커!';
+      U.$('#sticker-card', el).classList.toggle('shiny', shiny);
+      var row = '';
+      for (var i = 0; i < total; i++) {
+        row += '<span style="animation-delay:' + (0.9 + i * 0.15).toFixed(2) + 's">' + M.art.star({ dim: i >= got }) + '</span>';
+      }
+      U.$('#yay-stars', el).innerHTML = row;
 
       U.$('#yay-title', el).textContent = praise();
       U.$('#yay-hero', el).innerHTML = M.art.hero({ pose: 'cheer' });
       U.$('.yay-rabbit', el).innerHTML = M.art.friend({ pose: 'cheer' }); // 도착 친구도 같이 기뻐함
       var box = U.$('#sticker-new', el);
-      box.innerHTML = M.art.sticker({ kind: kind });
+      box.innerHTML = M.art.sticker({ kind: id });
       U.replayClass(box, 'pop');
 
       confetti.start();

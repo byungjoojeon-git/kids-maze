@@ -70,6 +70,16 @@
   /** 안내 문구 [첫 줄, 둘째 줄] — 말풍선과 음성에 쓴다 */
   function friendGuide() { return FRIEND_GUIDE[friendKind()]; }
 
+  /* ---------- 친구가 아이를 찾아오는 판 (부모 설정 who) ----------
+   * 아이가 친구(토끼·엄마 아빠 사진 등)를 끌고 가서, 기다리는 여자아이(주인공)를 찾는다. */
+  var FRIEND_SUBJ = { rabbit: '토끼가', bear: '곰돌이가', cake: '케이크가', parents: '엄마 아빠가' };
+  /** 친구가 찾아오는 판의 안내 문구: ['토끼가', '서윤이 찾으러 가자!'] */
+  function seekGuide() {
+    var name = (M.store.data.name || '').trim();
+    var who = name ? M.util.nameI(name) : '친구';
+    return [FRIEND_SUBJ[friendKind()], who + ' 찾으러 가자!'];
+  }
+
 
   /* ---------- 별 ---------- */
   function star(opts) {
@@ -143,12 +153,34 @@
   }
 
   /* ---------- 스티커 (viewBox 0 0 120 120) ---------- */
-  var STICKERS = ['heart', 'flower', 'sun', 'rainbow', 'balloon', 'starface'];
+  var STICKERS = ['heart', 'flower', 'sun', 'rainbow', 'balloon', 'starface', 'moon', 'strawberry', 'butterfly'];
 
+  /** opts.kind: 스티커 종류. 'heart*'처럼 끝에 '*'가 붙거나 opts.shiny면 반짝 스티커(금색 테두리·반짝이) */
   function sticker(opts) {
     opts = opts || {};
     var kind = opts.kind || 'heart';
+    var shiny = !!opts.shiny || kind.slice(-1) === '*';
+    kind = kind.replace('*', '');
     var inner = {
+      moon:
+        '<path d="M70 26 A36 36 0 1 0 92 78 A28 28 0 1 1 70 26 Z" fill="' + C.star + '" stroke="' + C.starD + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="66" r="3.5" fill="' + C.ink + '"/>' +
+        '<path d="M42 76 Q48 81 55 77" stroke="' + C.ink + '" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="44" cy="72" r="4" fill="' + C.blush + '" opacity=".7"/>' +
+        '<polygon points="' + starPoints(86, 36, 8, 3.5) + '" fill="#fff"/>',
+      strawberry:
+        '<path d="M60 100 C34 88 28 62 36 48 C44 36 76 36 84 48 C92 62 86 88 60 100 Z" fill="#ff5d73"/>' +
+        '<path d="M40 44 L50 34 L60 42 L70 34 L80 44 Q60 52 40 44 Z" fill="' + C.green + '"/>' +
+        '<path d="M60 40 V26" stroke="#3f9a4c" stroke-width="5" stroke-linecap="round"/>' +
+        '<g fill="#ffe08a"><circle cx="48" cy="60" r="2.6"/><circle cx="62" cy="58" r="2.6"/><circle cx="74" cy="62" r="2.6"/>' +
+        '<circle cx="54" cy="74" r="2.6"/><circle cx="68" cy="74" r="2.6"/><circle cx="60" cy="88" r="2.6"/></g>' +
+        '<ellipse cx="46" cy="56" rx="5" ry="8" transform="rotate(-25 46 56)" fill="#fff" opacity=".45"/>',
+      butterfly:
+        '<g fill="#ff9ec7"><ellipse cx="38" cy="46" rx="20" ry="17" transform="rotate(-20 38 46)"/><ellipse cx="82" cy="46" rx="20" ry="17" transform="rotate(20 82 46)"/></g>' +
+        '<g fill="' + C.purple + '"><ellipse cx="42" cy="76" rx="14" ry="12" transform="rotate(20 42 76)"/><ellipse cx="78" cy="76" rx="14" ry="12" transform="rotate(-20 78 76)"/></g>' +
+        '<g fill="#fff" opacity=".7"><circle cx="36" cy="44" r="5"/><circle cx="84" cy="44" r="5"/></g>' +
+        '<rect x="55" y="38" width="10" height="50" rx="5" fill="' + C.navy + '"/>' +
+        '<path d="M58 40 Q52 28 46 26 M62 40 Q68 28 74 26" stroke="' + C.navy + '" stroke-width="3" fill="none" stroke-linecap="round"/>',
       heart:
         '<path d="M60 94 C18 66 24 32 46 32 C54 32 58 38 60 43 C62 38 66 32 74 32 C96 32 102 66 60 94 Z" fill="' + C.coral + '"/>' +
         '<ellipse cx="45" cy="47" rx="7" ry="10" transform="rotate(-30 45 47)" fill="#fff" opacity=".55"/>',
@@ -188,11 +220,16 @@
         '<path d="M53 71 Q60 78 67 71" stroke="' + C.ink + '" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
     }[kind] || '';
     return (
-      '<svg class="art sticker" viewBox="0 0 120 120" aria-hidden="true">' +
+      '<svg class="art sticker' + (shiny ? ' shiny' : '') + '" viewBox="0 0 120 120" aria-hidden="true">' +
       '<circle cx="60" cy="64" r="55" fill="rgba(35,64,110,.15)"/>' +
-      '<circle cx="60" cy="60" r="55" fill="#fff"/>' +
-      '<circle cx="60" cy="60" r="49" fill="#fffaf0"/>' +
+      '<circle cx="60" cy="60" r="55" fill="' + (shiny ? C.star : '#fff') + '"/>' +
+      '<circle cx="60" cy="60" r="49" fill="' + (shiny ? '#fff6d6' : '#fffaf0') + '"/>' +
       inner +
+      (shiny
+        ? '<g class="glint" fill="#fff" stroke="' + C.starD + '" stroke-width="1.5" stroke-linejoin="round">' +
+          '<polygon points="' + starPoints(100, 18, 13, 5) + '"/>' +
+          '<polygon points="' + starPoints(16, 96, 9, 3.5) + '"/></g>'
+        : '') +
       '</svg>'
     );
   }
@@ -221,7 +258,7 @@
   M.art = {
     colors: C, STICKERS: STICKERS, starPoints: starPoints,
     hero: hero, rabbit: rabbit, star: star,
-    friend: friend, friendReady: friendReady, friendKind: friendKind, friendGuide: friendGuide,
+    friend: friend, friendReady: friendReady, friendKind: friendKind, friendGuide: friendGuide, seekGuide: seekGuide,
     FRIEND_NAME: FRIEND_NAME, FRIEND_ART: FRIEND_ART,
     home: home, gear: gear, speaker: speaker, again: again, next: next, play: play, close: close,
     newMaze: newMaze, rotateDevice: rotateDevice,

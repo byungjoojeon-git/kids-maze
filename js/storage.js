@@ -11,7 +11,9 @@
       name: '',                 // 아이 이름 (기기에만 저장)
       dress: 'blue',            // 원피스 색: blue | pink | yellow | purple
       friend: 'rabbit',         // 도착 친구: rabbit | bear | cake | parents(엄마·아빠 사진)
-      stickers: [],             // 모은 스티커 종류 id 목록
+      who: 'kid',               // 누가 찾아가나: kid(아이가 친구에게) | friend(친구가 아이에게) | mix(번갈아)
+      stickers: [],             // 모은 스티커 id 목록 (끝에 '*'가 붙으면 별을 다 모아 받은 반짝 스티커)
+      stars: 0,                 // 지금까지 모은 별 수
       round: 0,                 // 지금 묶음(5판)에서 끝낸 판 수 0~5
       cleared: 0,               // 지금까지 끝낸 미로 수
       level: 0,                 // 자동 난이도 단계 0~6 → 6×6 ~ 12×12
@@ -67,7 +69,7 @@
     /** 스티커·진행 기록만 처음으로 (이름·사진·설정은 그대로) */
     resetProgress: function () {
       var d = defaults();
-      ['stickers', 'round', 'cleared', 'level', 'seed'].forEach(function (k) { data[k] = d[k]; });
+      ['stickers', 'stars', 'round', 'cleared', 'level', 'seed'].forEach(function (k) { data[k] = d[k]; });
       save();
     }
   };

@@ -43,6 +43,7 @@
     var has = M.media.has('parents');
     U.$('#set-parents-btn', el).textContent = has ? '엄마·아빠 사진 바꾸기' : '엄마·아빠 사진 넣기';
     U.$('#set-parents-del', el).disabled = !has;
+    mark($all('[data-who]'), function (b) { return b.getAttribute('data-who') === M.store.data.who; });
   }
   function renderMaze() {
     var d = M.store.data;
@@ -156,6 +157,10 @@
           if (M.store.data.friend === 'parents') M.store.update(function (d) { d.friend = 'rabbit'; });
           render();
         });
+      });
+
+      $all('[data-who]').forEach(function (b) {
+        U.onTap(b, function () { M.store.update(function (d) { d.who = b.getAttribute('data-who'); }); render(); });
       });
 
       // 미로

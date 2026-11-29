@@ -221,7 +221,56 @@
     else if (g.algo === 'dfs') dfs(g, r, g.start.x, g.start.y);
     else prim(g, r, g.start.x, g.start.y);
     g.loopsAdded = addLoops(g, r, opts.loops || 0);
-    return analyze(g);
+    analyze(g);
+    placeStars(g, rng(seed ^ 0x5bd1e995));
+    return g;
+  }
+
+  /** 길 위의 별: 크기의 절반쯤(6×6 → 3개, 12×12 → 6개).
+   *  절반은 정답 길에 고르게(따라가면 자연스럽게 모임), 나머지는 막다른 길 끝(둘러보면 찾음).
+   *  출발점 바로 옆·도착점에는 두지 않고, 별끼리는 붙지 않게 한다. */
+  function placeStars(g, r) {
+    var n = Math.max(2, Math.round(g.w / 2));
+    var stars = [];
+    function key(c) { return c.x + ',' + c.y; }
+    var taken = {};
+    function ok(c) {
+      if (taken[key(c)]) return false;
+      if (c.x === g.goal.x && c.y === g.goal.y) return false;
+      if (g.dist[g.idx(c.x, c.y)] < 2) return false; // 출발점과 그 옆 칸
+      for (var i = 0; i < stars.length; i++) {
+        if (Math.abs(stars[i].x - c.x) + Math.abs(stars[i].y - c.y) < 2) return false;
+      }
+      return true;
+    }
+    function add(c) { stars.push({ x: c.x, y: c.y }); taken[key(c)] = 1; }
+
+    // 1) 정답 길 위에 고르게
+    var onPath = Math.ceil(n / 2), P = g.path;
+    for (var k = 1; k <= onPath; k++) {
+      var at = Math.round((k * (P.length - 1)) / (onPath + 1));
+      for (var t = 0; t < P.length; t++) { // 자리가 안 되면 가까운 칸으로
+        var j = at + (t % 2 ? -(t + 1) / 2 : t / 2);
+        if (j > 0 && j < P.length - 1 && ok(P[j])) { add(P[j]); break; }
+      }
+    }
+    // 2) 막다른 길 끝 (정답 길 밖)
+    var onP = {};
+    P.forEach(function (c) { onP[key(c)] = 1; });
+    var ends = [];
+    for (var y = 0; y < g.h; y++) {
+      for (var x = 0; x < g.w; x++) {
+        if (g.openCount(x, y) === 1 && !onP[x + ',' + y]) ends.push({ x: x, y: y });
+      }
+    }
+    shuffle(ends, r);
+    for (var e = 0; e < ends.length && stars.length < n; e++) if (ok(ends[e])) add(ends[e]);
+    // 3) 그래도 모자라면 아무 길 칸
+    for (var i = 0; i < g.w * g.h * 3 && stars.length < n; i++) {
+      var c = { x: Math.floor(r() * g.w), y: Math.floor(r() * g.h) };
+      if (ok(c)) add(c);
+    }
+    g.stars = stars;
   }
 
   /**
