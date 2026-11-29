@@ -5,21 +5,47 @@
 
   var STAGE_W = 1180, STAGE_H = 820;
   var scale = 1;
+  var box = { x: 0, y: 0, w: STAGE_W, h: STAGE_H }; // 무대가 들어갈 화면 영역(안전 영역)
+  // 상태 표시줄 아래로 더 비워 둘 여백(px). 아이패드는 상태 표시줄 밑이 흐리게 덮여서
+  // 홈 버튼·진행 점·톱니바퀴 윗부분이 가려진다.
+  var TOP_EXTRA = 16;
 
-  /** 화면 크기에 맞춰 무대 배율(--s)을 정한다. */
+  var probe = null;
+  /** env(safe-area-inset-*) 값을 읽는다. 지원하지 않으면 0. */
+  function insets() {
+    if (!probe) {
+      probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+        'padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);' +
+        'padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px)';
+      document.body.appendChild(probe);
+    }
+    var cs = getComputedStyle(probe);
+    return {
+      t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0,
+      b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0
+    };
+  }
+
+  /** 화면 크기에 맞춰 무대 배율(--s)과 위치(--cx, --cy)를 정한다.
+   *  배경은 화면 끝까지, 무대(버튼·미로판)는 상태 표시줄 아래 안전 영역 안에. */
   function fitStage() {
-    var w = window.innerWidth, h = window.innerHeight;
-    scale = Math.min(w / STAGE_W, h / STAGE_H);
-    document.documentElement.style.setProperty('--s', String(scale));
+    var w = window.innerWidth, h = window.innerHeight, i = insets();
+    var top = i.t > 0 ? i.t + TOP_EXTRA : 0;
+    box = { x: i.l, y: top, w: Math.max(1, w - i.l - i.r), h: Math.max(1, h - top) };
+    scale = Math.min(box.w / STAGE_W, box.h / STAGE_H);
+    var root = document.documentElement.style;
+    root.setProperty('--s', String(scale));
+    root.setProperty('--cx', (box.x + box.w / 2) + 'px');
+    root.setProperty('--cy', (box.y + box.h / 2) + 'px');
     return scale;
   }
 
   /** 화면 좌표(clientX/Y) → 무대 좌표(1180×820). */
   function toStage(clientX, clientY) {
-    var w = window.innerWidth, h = window.innerHeight;
     return {
-      x: (clientX - (w - STAGE_W * scale) / 2) / scale,
-      y: (clientY - (h - STAGE_H * scale) / 2) / scale
+      x: (clientX - (box.x + (box.w - STAGE_W * scale) / 2)) / scale,
+      y: (clientY - (box.y + (box.h - STAGE_H * scale) / 2)) / scale
     };
   }
 

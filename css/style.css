@@ -69,8 +69,8 @@ h1, h2, p { margin: 0; }
 .bg { position: absolute; inset: 0; overflow: hidden; }
 .stage {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: var(--cx, 50%);
+  top: var(--cy, 50%);
   width: 1180px;
   height: 820px;
   transform: translate(-50%, -50%) scale(var(--s));
