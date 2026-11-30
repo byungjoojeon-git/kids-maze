@@ -430,7 +430,7 @@ label.btn { -webkit-user-select: none; user-select: none; }
 .rig.pp .pp-bodies { transform-origin: 100px 236px; animation: ppBreath 2.6s ease-in-out infinite; }
 .rig.pp.cheer .pp-arm-l { animation: ppWaveL .45s ease-in-out infinite alternate; }
 .rig.pp.cheer .pp-arm-r { animation: ppWaveR .45s ease-in-out infinite alternate; }
-.rig.pp.cheer .pp-heart { transform-origin: 100px 195px; animation: wiggle .6s ease-in-out infinite; }
+.rig.pp.cheer .pp-heart { transform-box: fill-box; transform-origin: center; animation: wiggle .6s ease-in-out infinite; }
 .hero-squash[data-act="walk"] .rig.pp .pp-leg-a { animation: ppStep .4s ease-in-out infinite; }
 .hero-squash[data-act="walk"] .rig.pp .pp-leg-b { animation: ppStep .4s ease-in-out -.2s infinite; }
 @keyframes ppBreath { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.02); } }

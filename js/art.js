@@ -50,20 +50,23 @@
   }
   /** 엄마·아빠: 둥근 얼굴 사진을 머리로, 그 아래 몸. 여자아이와 같은 2:3 비율·같은 크기.
    *  만세 때 두 팔을 들어 흔들고, 걸을 때는 다리를 번갈아 든다(css/style.css .rig.pp .pp-*).
-   *  엄마는 분홍 원피스, 아빠는 파란 왕자님 옷(금 견장·단추·허리띠, 흰 어깨띠, 별 훈장). */
+   *  엄마는 왕비 옷(분홍 긴 드레스, 빨간 망토, 큰 왕관, 진주 목걸이),
+   *  아빠는 파란 왕자님 옷(금 견장·단추·허리띠, 흰 어깨띠, 별 훈장). */
   var ppId = 0, PEOPLE = { mom: 1, dad: 1 };
   function personBody(kind, url) {
     var id = 'ppclip' + (++ppId), O = C.navy, SK = '#ffd9c2';
     var GOLD = '#ffc93c', GOLDD = '#e0a100', JACKET = '#3f6fd8', DRESS = '#ff8fa3';
-    var dad = kind === 'dad', SLEEVE = dad ? JACKET : DRESS;
+    var dad = kind === 'dad';
     var line = ' stroke="' + O + '" stroke-width="4" stroke-linejoin="round"';
     function arm(cls, x1, y1, x2, y2) {
-      var f = dad ? 0.72 : 0.4, mx = x1 + (x2 - x1) * f, my = y1 + (y2 - y1) * f;
+      var mx = x1 + (x2 - x1) * 0.72, my = y1 + (y2 - y1) * 0.72;
       return '<g class="' + cls + '">' +
         '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="' + O + '" stroke-width="22" stroke-linecap="round"/>' +
         '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="' + SK + '" stroke-width="14" stroke-linecap="round"/>' +
-        '<path d="M' + x1 + ' ' + y1 + 'L' + mx + ' ' + my + '" stroke="' + SLEEVE + '" stroke-width="15" stroke-linecap="round"/>' +
-        (dad ? '<circle cx="' + mx + '" cy="' + my + '" r="8" fill="' + GOLD + '"/>' : '') + // 금 소매 끝
+        (dad
+          ? '<path d="M' + x1 + ' ' + y1 + 'L' + mx + ' ' + my + '" stroke="' + JACKET + '" stroke-width="15" stroke-linecap="round"/>' +
+            '<circle cx="' + mx + '" cy="' + my + '" r="8" fill="' + GOLD + '"/>' // 금 소매 끝
+          : '<circle cx="' + x1 + '" cy="' + (y1 + 4) + '" r="15" fill="' + DRESS + '"' + line + '/>') + // 볼록 소매
         '</g>';
     }
     function leg(cls, x) {
@@ -72,10 +75,10 @@
           '<path d="M' + (x - 3) + ' 254 h25 v18 q0 8 -8 8 h-17 q-8 0 -8 -8 z" fill="#3a2a3f"' + line + '/>' +
           '<rect x="' + (x - 3) + '" y="252" width="25" height="6" rx="3" fill="' + GOLD + '"/></g>';
       }
-      return '<g class="' + cls + '"><rect x="' + x + '" y="228" width="19" height="42" rx="9"' + line + ' fill="' + SK + '"/>' +
-        '<ellipse cx="' + (x + 9) + '" cy="273" rx="14" ry="9"' + line + ' fill="' + C.coral + '"/></g>';
+      // 엄마: 긴 드레스 아래로 구두만 살짝
+      return '<g class="' + cls + '"><ellipse cx="' + (x + 9) + '" cy="276" rx="14" ry="9"' + line + ' fill="' + C.coral + '"/></g>';
     }
-    var body;
+    var body, back = '', top = '';
     if (dad) {
       body =
         '<path d="M64 152 Q100 136 136 152 L148 236 Q100 246 52 236 Z"' + line + ' fill="' + JACKET + '"/>' +
@@ -91,24 +94,42 @@
       });
       body += '<path class="pp-heart" d="M120 182 l3 7 7 0 -5.5 4.5 2 7 -6.5 -4 -6.5 4 2 -7 -5.5 -4.5 7 0z" fill="' + GOLD + '" stroke="' + GOLDD + '" stroke-width="1.2"/>'; // 별 훈장
     } else {
-      // 분홍 원피스 + 흰 깃 + 물방울 + 하트 주머니
+      // 왕비 옷 — 부모님이 고른 시안 2
+      // 빨간 왕비 망토(몸 뒤, 흰 털 테두리)
+      back = '<path d="M58 146 Q22 150 12 278 Q100 294 188 278 Q178 150 142 146 Z" fill="#d7385a"' + line + '/>' +
+        '<path d="M16 274 Q100 290 184 274" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="50" cy="281" r="2.5" fill="' + O + '"/><circle cx="100" cy="287" r="2.5" fill="' + O + '"/><circle cx="150" cy="281" r="2.5" fill="' + O + '"/>';
+      // 분홍 긴 드레스 + 밝은 가운데 천 + 물결 레이스 + 금 허리띠 + 진주 목걸이 + 반짝이
+      var lace = 'M36 262';
+      for (var lx = 36; lx < 164; lx += 16) lace += ' q8 10 16 0';
       body =
-        '<path d="M64 152 Q100 136 136 152 L162 238 Q100 256 38 238 Z"' + line + ' fill="' + DRESS + '"/>' +
-        '<path d="M80 150 Q100 164 120 150" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>' +
-        '<path d="M48 218 Q100 232 152 218" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>' +
-        '<circle cx="70" cy="196" r="4.5" fill="#fff" opacity=".85"/><circle cx="128" cy="200" r="4.5" fill="#fff" opacity=".85"/>' +
-        '<circle cx="62" cy="230" r="4.5" fill="#fff" opacity=".85"/><circle cx="100" cy="236" r="4.5" fill="#fff" opacity=".85"/><circle cx="138" cy="230" r="4.5" fill="#fff" opacity=".85"/>' +
-        '<path class="pp-heart" d="M100 206 C88 198 88 186 94 184 C97 183 100 186 100 188 C100 186 103 183 106 184 C112 186 112 198 100 206 Z" fill="' + C.coral + '" stroke="#fff" stroke-width="3"/>';
+        '<path d="M64 152 Q100 136 136 152 L168 266 Q100 282 32 266 Z"' + line + ' fill="' + DRESS + '"/>' +
+        '<path d="M88 196 L112 196 L132 270 Q100 278 68 270 Z" fill="#ffd0db" opacity=".95"/>' +
+        '<path d="' + lace + '" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<path d="M70 190 Q100 200 130 190 L131 199 Q100 209 69 199 Z" fill="' + GOLD + '" stroke="' + GOLDD + '" stroke-width="2"/>';
+      for (var pi = 0; pi < 7; pi++) {
+        var t = pi / 6;
+        body += '<circle cx="' + (76 + 48 * t) + '" cy="' + (168 + 12 * Math.sin(Math.PI * t)).toFixed(1) + '" r="3.6" fill="#fff" stroke="#c9d6ea" stroke-width="1.2"/>';
+      }
+      [[60, 236], [140, 236], [100, 248], [78, 214], [122, 214]].forEach(function (p) {
+        body += '<path d="M' + p[0] + ' ' + (p[1] - 6) + ' l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="' + GOLD + '"/>';
+      });
+      body += '<circle class="pp-heart" cx="100" cy="201" r="6" fill="#6fb8ff" stroke="#fff" stroke-width="2"/>'; // 허리띠 보석(만세 때 반짝)
+      // 큰 왕관(머리 위, 움직이지 않음)
+      top = '<path d="M70 18 L72 -10 L86 4 L100 -18 L114 4 L128 -10 L130 18 Q100 10 70 18 Z" fill="' + GOLD + '"' + line + '/>' +
+        '<circle cx="72" cy="-12" r="4" fill="#fff" stroke="' + GOLDD + '"/><circle cx="100" cy="-20" r="4.5" fill="#fff" stroke="' + GOLDD + '"/><circle cx="128" cy="-12" r="4" fill="#fff" stroke="' + GOLDD + '"/>' +
+        '<circle cx="100" cy="4" r="5" fill="' + C.coral + '"/><circle cx="84" cy="10" r="3.5" fill="#6fb8ff"/><circle cx="116" cy="10" r="3.5" fill="#6fb8ff"/>';
     }
     return '<svg class="pp-svg" viewBox="0 0 200 300" aria-hidden="true">' +
       '<defs><clipPath id="' + id + '"><circle cx="100" cy="86" r="71"/></clipPath></defs>' +
+      back +
       leg('pp-leg-a', 74) + leg('pp-leg-b', 107) +
       arm('pp-arm-l', 64, 168, 38, 224) + arm('pp-arm-r', 136, 168, 162, 224) +
       '<g class="pp-bodies">' + body + '</g>' +
       // 머리: 둥근 사진 + 흰 테두리 + 코랄 테두리
       '<circle cx="100" cy="86" r="80" fill="#fff" stroke="' + C.coral + '" stroke-width="7"/>' +
       '<image href="' + url + '" x="29" y="15" width="142" height="142" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"/>' +
-      '</svg>';
+      top + '</svg>';
   }
   /** 도착 친구 그림. opts.kind(없으면 지금 친구), opts.pose: 'cheer' */
   function friend(opts) {
