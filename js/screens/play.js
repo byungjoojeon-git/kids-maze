@@ -195,6 +195,7 @@
           if (window.console) console.info('[arrive]', JSON.stringify(M.lastResult));
           M.sound.stop();
           M.sound.sfx('arrive');
+          M.music.duck(1600);
           arriving = true;
           goal.classList.remove('hop');
           goal.classList.add('jump');

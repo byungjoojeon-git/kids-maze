@@ -25,6 +25,7 @@
   <script defer src="js/crop.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js" integrity="sha512-xi/RZRIF/S0hJ+yJJYuZ5yk6/8pCiRlEXZzoguSMl+vk2i3m6UjUO/WcZ11blRL/O+rnj94JRGwt/CHbc9+6EA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script defer src="js/sound.js"></script>
+  <script defer src="js/music.js"></script>
   <script defer src="js/confetti.js"></script>
   <script defer src="js/maze.js"></script>
   <script defer src="js/board.js"></script>
@@ -275,10 +276,12 @@
           </div>
         </div>
         <div class="set-line"><h2>배경 음악</h2>
-          <div class="chips"><span class="set-note">곡을 고르는 중이에요 (승인 후 추가)</span></div>
+          <div class="chips" data-sound="bgm">
+            <button type="button" class="chip wide" data-on="1">켜기</button><button type="button" class="chip wide" data-on="0">끄기</button>
+          </div>
         </div>
         <p class="set-note" id="set-voice-name"></p>
-        <p class="set-note">아이패드가 무음 모드면 효과음은 나오지 않아요.</p>
+        <p class="set-note">아이패드가 무음 모드면 효과음과 배경 음악은 나오지 않아요.</p>
       </div>
 
       <!-- 관리: 지우기, 저장 상태 -->

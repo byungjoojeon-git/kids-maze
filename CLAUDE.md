@@ -9,7 +9,7 @@
 ## 기술 스택과 배포
 - HTML + Canvas/SVG + 순수 JavaScript. **빌드 도구 없음** (꼭 필요할 때만 Vite).
 - 스크립트는 ES 모듈이 아닌 일반 `<script defer>`로, 전역 네임스페이스 `window.Maze`(`M`)에 붙인다. → `file://`로 열어도 동작.
-- 소리: Howler.js (5·6단계에서 추가).
+- 소리: Howler.js(cdnjs, SRI) + Web Audio 합성. 효과음은 앱이 직접 만든 소리, 배경 음악은 음원 파일(`assets/audio/bgm-waltz.m4a`).
 - GitHub 저장소 + GitHub Pages(main 브랜치 루트) 배포. 모든 경로는 **상대 경로**(`./`)로 쓴다 — Pages 주소가 `/<저장소이름>/` 아래이기 때문.
 - 홈 화면에 추가 시 전체 화면: `manifest.webmanifest`(display: fullscreen), `apple-mobile-web-app-capable`, `mobile-web-app-capable`.
 - 확대·스크롤·텍스트 선택·길게 누르기 메뉴 차단: `touch-action:none`, `user-select:none`, `-webkit-touch-callout:none`, `gesturestart`/`touchmove`/`dblclick`/`contextmenu` 기본 동작 막기 (`js/app.js`). 스크롤이 필요한 영역만 `.scroll-y` 클래스로 예외.
@@ -59,7 +59,9 @@
 - 효과: 발밑 먼지, 별 반짝임, 도착 색종이.
 
 ## 소리
-- 배경 음악: Howler.js 반복 재생, 저작권 문제없는 음원을 `assets/audio/`에. iOS 정책상 "시작!" 버튼을 누를 때 재생 시작.
+- 배경 음악: 외부 작곡자가 새로 만든 밝은 왈츠(`assets/audio/bgm-waltz.m4a`, 악기 소리는 FluidR3 GM 사운드폰트(MIT)). Howler.js 스프라이트로 60초 구간을 이음새 없이 반복(`js/music.js`). iOS 정책상 "시작!" 버튼을 누를 때 재생 시작.
+  - 곡을 고치려면 `tools/make-bgm.py`(Python + FluidSynth + FluidR3 GM + ffmpeg — 이 PC에는 Python이 없어 다른 곳에서 실행)로 다시 만들고, 미리 듣기 → 승인 → `ffmpeg -i bgm-loop.wav -c:a aac -b:a 128k assets/audio/bgm-waltz.m4a`.
+  - 곡 길이를 바꾸면 `js/music.js`의 `LOOP_MS`도 맞춘다.
 - 효과음: 이동 "통", 별 "띵", 벽 "뽁", 도착 팡파레. 파일이 없으면 Web Audio 합성음.
 - 칭찬 음성: Web Speech API(ko-KR). 녹음 파일이 있으면 우선 사용(엄마·아빠 목소리).
 - 음성 중에는 배경 음악 볼륨을 잠깐 낮춤(덕킹).
@@ -86,6 +88,7 @@ js/crop.js              M.crop — 사진 맞추기 창(옮기기·두 손가락
 js/util.js              M.util — 무대 배율, 탭/길게 누르기, 이름 조사(아/야)
 js/art.js               M.art — 직접 그린 SVG (별, 아이콘, 스티커). hero()/rabbit()은 M.rig에 넘긴다
 js/rig.js               M.rig — 부위별 PNG를 맞춰 붙인 여자아이·토끼, 여자아이 상태 머신(idle/walk/bump/cheer/still), 원피스 색 바꾸기(setDress)
+js/music.js             M.music — 배경 음악(음원 반복), 음성·도착·팡파레 때 덕킹, 설정 sound.bgm
 js/sound.js             M.sound — 효과음(Web Audio 합성 / 파일이면 Howler), 칭찬 음성(녹음 우선, 없으면 Web Speech), iOS 잠금 해제
 js/confetti.js          M.Confetti — 색종이 캔버스
 js/maze.js              M.maze — 미로 생성(Prim/Kruskal/DFS, 순환로), BFS 도착점, 난이도 점수, 별·문·열쇠·무당벌레 자리 (그리기와 무관한 순수 로직)
@@ -98,9 +101,10 @@ js/screens/*.js         화면별 로직 (start, play, celebrate, settings)
 js/app.js               M.app — 화면 전환, 배율 맞추기, 제스처 차단
 tools/make-icons.ps1    앱 아이콘 PNG 생성 (Windows PowerShell)
 tools/serve.ps1         로컬 확인용 정적 서버 (localhost:8080)
+tools/make-bgm.py       배경 음악 작곡·렌더링 (Python, FluidSynth). `python3 tools/make-bgm.py 출력폴더 harp`
 tools/cut-parts.ps1     부품 시트 PNG를 부위별 투명 PNG로 자르기 (+ 사진용 얼굴 구멍)
 assets/characters/      캐릭터 부위 PNG (앱이 씀). src/ 에 원본 그림(전신·부품 시트, 앱은 안 씀)
-assets/icons, assets/audio
+assets/icons, assets/audio (bgm-waltz.m4a)
 ```
 
 ## 확인 방법
@@ -149,10 +153,14 @@ assets/icons, assets/audio
   - [x] 한국어 목소리 고르기(Yuna → Sora → Heami → Google 순), 첫 터치 때 오디오·음성 잠금 해제, 앱이 가려지면 소리 멈춤, 설정(sound.sfx / sound.voice) 꺼지면 안 냄
   - [x] 음성 시작·끝 알림 `M.sound.on('speech', fn)` — 6단계 배경 음악 덕킹에 사용
   - [x] 자동 검사: 효과음 7종 출력 확인(최대 0.32, 찢어짐 없음), 한 판 흐름(톡→안내→뽁→걸음 11번+응원 2번→딩동댕→팡파레→칭찬), 효과음 끄면 무음, 녹음 등록 시 녹음이 대신 재생
-- [ ] 6단계: 배경 음악과 덕킹
-  - 첫 시도(앱이 직접 합성한 오르골 8마디 곡)는 "음악이 별로"라는 평가로 되돌림. 다음 곡은 들어 보시고 승인받은 뒤에 올린다.
+- [x] 6단계: 배경 음악과 덕킹 (곡 승인 후 올림)
+  - 지나온 곡: 1차 오르골 합성("음악이 별로" → 되돌림), 동요풍 합성 미리 듣기(지움). 곡은 외부 작곡자에게 맡겨 하프 왈츠를 받음(메일로 받은 패치를 지금 코드에 맞게 손으로 옮김)
+  - [x] 곡: 새로 작곡한 왈츠, 사장조, 3/4, 120BPM, 40마디 = 정확히 60초. 피아노 멜로디 + 하프 펼침화음 + 아코디언 조금. 현악·타악기 없음. -16 LUFS
+  - [x] `M.music`: Howler 스프라이트 [0, 60초, loop]로 AAC 끝 무음 없이 반복. "시작!"에서 1.5초 동안 서서히(음량 0.3), 앱이 가려지면 함께 멈췄다 이어짐
+  - [x] 덕킹: 음성 동안 0.09, 도착 딩동댕 1.6초·팡파레 2초 동안 낮춤, 끝나면 서서히 복귀
+  - [x] 부모 설정 소리 탭 "배경 음악" 켜기·끄기(`sound.bgm`, `M.music.refresh()`)
   - **결정: 무음 모드에서는 소리를 내지 않는다(부모님 결정).** 효과음·음악(Web Audio)은 아이패드가 알아서 무음 모드를 따르므로 그대로 둔다. 무음 모드를 무시하고 소리 내는 방법(audioSession playback / 무음 오디오 반복, 되돌린 커밋 a1bf623)은 쓰지 않는다.
-  - 동요풍 16마디 미리 듣기를 만들어 봤으나, 곡은 다른 분이 만들어 주기로 함(만들던 스크립트는 지움). 받으면 `assets/audio/`에 넣고 들어 보신 뒤 올린다.
+  - [x] 자동 검사(미리보기): "시작!" 후 재생·음량 0.3, 길이 60초, duck 0.09 → 0.3 복귀, 설정 끄기·켜기(실제 탭), 콘솔 오류 없음
 - [x] 7-1단계: 부모 설정 (사진, 이름, 원피스 색, 친구, 미로, 손가락 감도, 소리 켜기·끄기, 지우기)
   - [x] 설정 화면을 탭 5개로: 아이 / 친구 / 미로 / 소리 / 관리. 칩·버튼은 72px 이상
   - [x] 아이 사진: 사진 찍기·앨범 → 사진 맞추기 창(머리 틀을 겹쳐 보여 줌, 한 손가락 옮기기·두 손가락/−+ 크기) → 300×262 JPEG를 IndexedDB에. 시작·플레이·축하·설정 화면 주인공 얼굴에 들어감. 지우기 가능

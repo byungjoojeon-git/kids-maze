@@ -210,6 +210,7 @@
             var on = b.getAttribute('data-on') === '1';
             M.store.update(function (d) { d.sound[key] = on; });
             if (!on && key === 'voice') M.sound.stop();
+            if (key === 'bgm') M.music.refresh();
             render();
           });
         });
