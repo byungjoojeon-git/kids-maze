@@ -39,6 +39,9 @@
   /* ----- 배율과 세로 화면 안내 ----- */
   function onResize() {
     U.fitStage();
+    // 앱을 막 열었을 때·돌렸을 때 안전 영역 값이 늦게 잡히는 일이 있어 조금 뒤 한 번 더 맞춘다
+    clearTimeout(onResize.t);
+    onResize.t = setTimeout(U.fitStage, 400);
     var typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
     var portrait = window.innerHeight > window.innerWidth * 1.1;
     document.body.classList.toggle('portrait', portrait && !typing);
@@ -91,6 +94,8 @@
     window.addEventListener('orientationchange', function () { setTimeout(onResize, 300); });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
     document.addEventListener('focusout', function () { setTimeout(onResize, 100); });
+    window.addEventListener('pageshow', onResize); // 홈 화면 앱으로 다시 돌아왔을 때
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) onResize(); });
     registerOffline();
     // 저장해 둔 원피스 색, 사진(IndexedDB에서 읽는 데 조금 걸림)을 반영
     M.rig.setDress(M.store.data.dress);

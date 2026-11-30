@@ -29,9 +29,19 @@
 
   /** 화면 크기에 맞춰 무대 배율(--s)과 위치(--cx, --cy)를 정한다.
    *  배경은 화면 끝까지, 무대(버튼·미로판)는 상태 표시줄 아래 안전 영역 안에. */
+  // 홈 화면 앱으로 열었는지. 이때는 상태 표시줄(시간·배터리)이 화면 위에 겹쳐 그려진다.
+  function standalone() {
+    return window.navigator.standalone === true ||
+      (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
+  }
+  // 상태 표시줄 높이. 아이패드에 따라 env(safe-area-inset-top)이 0으로 나오거나 늦게 잡혀서
+  // 홈 화면 앱이면 최소 24px은 비운다.
+  var STATUS_MIN = 24;
+
   function fitStage() {
     var w = window.innerWidth, h = window.innerHeight, i = insets();
-    var top = i.t > 0 ? i.t + TOP_EXTRA : 0;
+    var bar = standalone() ? Math.max(i.t, STATUS_MIN) : i.t;
+    var top = bar > 0 ? bar + TOP_EXTRA : 0;
     box = { x: i.l, y: top, w: Math.max(1, w - i.l - i.r), h: Math.max(1, h - top) };
     scale = Math.min(box.w / STAGE_W, box.h / STAGE_H);
     var root = document.documentElement.style;
