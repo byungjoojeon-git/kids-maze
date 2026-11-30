@@ -37,12 +37,12 @@
     $all('.friend-tile').forEach(function (t) {
       var k = t.getAttribute('data-friend'), ready = M.art.friendReady(k);
       t.classList.toggle('on', k === now);
-      t.classList.toggle('off', !ready && k !== 'parents');
-      t.querySelector('.ft-art').innerHTML = ready ? M.art.friend({ kind: k }) : (k === 'parents' ? '<span class="ft-empty"></span>' : '');
+      t.classList.toggle('off', !ready && k !== 'mom');
+      t.querySelector('.ft-art').innerHTML = ready ? M.art.friend({ kind: k }) : (k === 'mom' ? '<span class="ft-empty"></span>' : '');
     });
-    var has = M.media.has('parents');
-    U.$('#set-parents-btn', el).textContent = has ? '엄마·아빠 사진 바꾸기' : '엄마·아빠 사진 넣기';
-    U.$('#set-parents-del', el).disabled = !has;
+    var has = M.media.has('mom');
+    U.$('#set-mom-btn', el).textContent = has ? '엄마 사진 바꾸기' : '엄마 사진 넣기';
+    U.$('#set-mom-del', el).disabled = !has;
     mark($all('[data-who]'), function (b) { return b.getAttribute('data-who') === M.store.data.who; });
   }
   function renderMaze() {
@@ -150,21 +150,21 @@
         U.onTap(t, function () {
           var k = t.getAttribute('data-friend');
           if (!M.art.friendReady(k)) {
-            // 엄마·아빠는 사진부터: 아래 버튼을 흔들어 알려 준다
-            if (k === 'parents') U.replayClass(U.$('#set-parents-btn', el), 'wiggle');
+            // 엄마는 사진부터: 아래 버튼을 흔들어 알려 준다
+            if (k === 'mom') U.replayClass(U.$('#set-mom-btn', el), 'wiggle');
             return;
           }
           M.store.update(function (d) { d.friend = k; });
           render();
         });
       });
-      pickPhoto(U.$('#set-parents-file', el), 'circle', 'parents', function () {
-        M.store.update(function (d) { d.friend = 'parents'; }); // 사진을 넣으면 바로 그 친구로
+      pickPhoto(U.$('#set-mom-file', el), 'circle', 'mom', function () {
+        M.store.update(function (d) { d.friend = 'mom'; }); // 사진을 넣으면 바로 그 친구로
       });
-      U.onTap(U.$('#set-parents-del', el), function () {
-        if (!M.media.has('parents')) return;
-        M.media.del('parents').then(function () {
-          if (M.store.data.friend === 'parents') M.store.update(function (d) { d.friend = 'rabbit'; });
+      U.onTap(U.$('#set-mom-del', el), function () {
+        if (!M.media.has('mom')) return;
+        M.media.del('mom').then(function () {
+          if (M.store.data.friend === 'mom') M.store.update(function (d) { d.friend = 'rabbit'; });
           render();
         });
       });

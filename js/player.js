@@ -44,7 +44,7 @@
     var finger = null;   // { id, x, y, t0, steps }
     var lastBump = 0;
     var stats = null;
-    var role = 'kid';    // kid: 여자아이가 걷는다 / friend: 친구(토끼·엄마 아빠 사진 등)가 걷는다
+    var role = 'kid';    // kid: 여자아이가 걷는다 / friend: 친구(토끼·엄마 사진 등)가 걷는다
     var actT = 0;
 
     // 요소 구조: el(위치) > flip(좌우 반전) > squash > 부위별 캐릭터(.rig.girl)

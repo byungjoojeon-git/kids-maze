@@ -10,7 +10,7 @@
     return {
       name: '',                 // 아이 이름 (기기에만 저장)
       dress: 'blue',            // 원피스 색: blue | pink | yellow | purple
-      friend: 'rabbit',         // 도착 친구: rabbit | bear | cake | parents(엄마·아빠 사진)
+      friend: 'rabbit',         // 도착 친구: rabbit | bear | cake | mom(엄마 사진)
       who: 'kid',               // 누가 찾아가나: kid(아이가 친구에게) | friend(친구가 아이에게) | mix(번갈아)
       stickers: [],             // 모은 스티커 id 목록 (끝에 '*'가 붙으면 별을 다 모아 받은 반짝 스티커)
       stars: 0,                 // 지금까지 모은 별 수

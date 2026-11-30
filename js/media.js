@@ -3,7 +3,7 @@
  * 1순위 IndexedDB. 막혀 있으면(사생활 보호 모드 등) 사진처럼 작은 파일은 localStorage에 dataURL로,
  * 그것도 안 되면 메모리에만(앱을 닫으면 사라짐) 둔다. 어느 경우에도 앱은 계속 동작한다.
  *
- * 키: 'photo'(아이 얼굴), 'parents'(엄마·아빠 사진), 'rec.guide', 'rec.praise.0'… (7-2단계 녹음)
+ * 키: 'photo'(아이 얼굴), 'mom'(엄마 얼굴 사진), 'rec.guide', 'rec.praise.0'… (7-2단계 녹음)
  * 사용: M.media.ready.then(…) 뒤에 M.media.url(key)로 <img>/<audio> 주소를 바로 얻는다. */
 (function () {
   'use strict';
