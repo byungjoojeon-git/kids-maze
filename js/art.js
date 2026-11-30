@@ -48,18 +48,59 @@
     var k = M.store.data.friend;
     return friendReady(k) ? k : 'rabbit';
   }
+  /** 엄마·아빠: 둥근 사진(두 분 얼굴)을 머리로, 그 아래 엄마(분홍 원피스)와 아빠(하늘색 셔츠)가 나란히 손을 잡고 선다.
+   *  여자아이와 같은 2:3 비율. 바깥 팔은 만세 때 흔들고, 걸을 때는 다리를 번갈아 든다(css/style.css .pp-*) */
+  var ppId = 0;
+  function parentsBody(url) {
+    var id = 'ppclip' + (++ppId), O = C.navy, SK = '#ffd9c2';
+    function arm(cls, x1, y1, x2, y2, sleeve) {
+      return '<g class="' + cls + '">' +
+        '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="' + O + '" stroke-width="20" stroke-linecap="round"/>' +
+        '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="' + SK + '" stroke-width="12" stroke-linecap="round"/>' +
+        '<path d="M' + x1 + ' ' + y1 + 'L' + (x1 + (x2 - x1) * 0.35) + ' ' + (y1 + (y2 - y1) * 0.35) + '" stroke="' + sleeve + '" stroke-width="13" stroke-linecap="round"/>' +
+        '</g>';
+    }
+    var line = ' stroke="' + O + '" stroke-width="4" stroke-linejoin="round"';
+    return '<svg class="pp-svg" viewBox="0 0 200 300" aria-hidden="true">' +
+      '<defs><clipPath id="' + id + '"><circle cx="100" cy="84" r="69"/></clipPath></defs>' +
+      // 다리와 신발 (엄마: 살색 다리 + 분홍 신 / 아빠: 남색 바지 + 갈색 신)
+      '<g class="pp-leg-a"><rect x="47" y="228" width="15" height="42" rx="7"' + line + ' fill="' + SK + '"/>' +
+      '<ellipse cx="54" cy="273" rx="12" ry="8"' + line + ' fill="' + C.coral + '"/>' +
+      '<rect x="138" y="204" width="21" height="66" rx="8"' + line + ' fill="#4a6fa5"/>' +
+      '<ellipse cx="149" cy="273" rx="13" ry="8"' + line + ' fill="#8a5a3c"/></g>' +
+      '<g class="pp-leg-b"><rect x="72" y="228" width="15" height="42" rx="7"' + line + ' fill="' + SK + '"/>' +
+      '<ellipse cx="80" cy="273" rx="12" ry="8"' + line + ' fill="' + C.coral + '"/>' +
+      '<rect x="113" y="204" width="21" height="66" rx="8"' + line + ' fill="#4a6fa5"/>' +
+      '<ellipse cx="122" cy="273" rx="13" ry="8"' + line + ' fill="#8a5a3c"/></g>' +
+      // 바깥 팔 (만세 때 흔듦)
+      arm('pp-arm-l', 46, 166, 30, 220, '#ff8fa3') +
+      arm('pp-arm-r', 154, 166, 170, 220, '#8fd3ff') +
+      '<g class="pp-bodies">' +
+      // 엄마 원피스
+      '<path d="M47 150 Q67 138 88 150 L106 236 Q67 250 28 236 Z"' + line + ' fill="#ff8fa3"/>' +
+      '<path d="M40 200 Q67 210 96 200" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>' +
+      '<circle cx="52" cy="220" r="4" fill="#fff" opacity=".8"/><circle cx="72" cy="224" r="4" fill="#fff" opacity=".8"/><circle cx="90" cy="219" r="4" fill="#fff" opacity=".8"/>' +
+      // 아빠 셔츠
+      '<path d="M110 150 Q134 138 158 150 L163 212 L105 212 Z"' + line + ' fill="#8fd3ff"/>' +
+      '<circle cx="134" cy="178" r="3.5" fill="' + O + '"/><circle cx="134" cy="196" r="3.5" fill="' + O + '"/>' +
+      '</g>' +
+      // 안쪽 팔: 가운데에서 손을 잡음 + 작은 하트
+      arm('pp-arm-in', 84, 170, 99, 212, '#ff8fa3') +
+      arm('pp-arm-in', 116, 170, 101, 212, '#8fd3ff') +
+      '<circle cx="100" cy="214" r="9"' + line + ' fill="' + SK + '"/>' +
+      '<path class="pp-heart" d="M100 252 C86 242 86 230 93 228 C97 227 100 230 100 232 C100 230 103 227 107 228 C114 230 114 242 100 252 Z" fill="' + C.coral + '" stroke="#fff" stroke-width="3"/>' +
+      // 머리: 둥근 사진 + 흰 테두리 + 코랄 테두리
+      '<circle cx="100" cy="84" r="78" fill="#fff" stroke="' + C.coral + '" stroke-width="7"/>' +
+      '<image href="' + url + '" x="31" y="15" width="138" height="138" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"/>' +
+      '</svg>';
+  }
   /** 도착 친구 그림. opts.kind(없으면 지금 친구), opts.pose: 'cheer' */
   function friend(opts) {
     opts = opts || {};
     var kind = opts.kind || friendKind();
     if (kind === 'parents' && friendReady('parents')) {
       return '<div class="rig friend-pic parents' + (opts.pose === 'cheer' ? ' cheer' : '') + '">' +
-        '<span class="pp-photo"><img src="' + M.media.url('parents') + '" alt="" draggable="false"></span>' +
-        '<svg class="pp-hearts" viewBox="0 0 100 40" aria-hidden="true">' +
-        '<path d="M20 34 C6 24 6 12 14 10 C18 9 20 12 20 14 C20 12 22 9 26 10 C34 12 34 24 20 34 Z" fill="' + C.coral + '"/>' +
-        '<path d="M50 38 C34 26 34 12 43 10 C48 9 50 13 50 15 C50 13 52 9 57 10 C66 12 66 26 50 38 Z" fill="#ff8fa3"/>' +
-        '<path d="M80 34 C66 24 66 12 74 10 C78 9 80 12 80 14 C80 12 82 9 86 10 C94 12 94 24 80 34 Z" fill="' + C.coral + '"/>' +
-        '</svg></div>';
+        parentsBody(M.media.url('parents')) + '</div>';
     }
     if ((kind === 'bear' || kind === 'cake') && FRIEND_ART[kind]) {
       return '<div class="rig friend-pic ' + kind + (opts.pose === 'cheer' ? ' cheer' : '') + '">' +

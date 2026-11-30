@@ -45,6 +45,11 @@
   }
   /** 도착점에서 기다리는 쪽 그림: 아이가 걸으면 친구, 친구가 걸으면 여자아이 */
   function goalArt() { return role === 'friend' ? M.art.hero({}) : M.art.friend(); }
+  /** 도착점 그림 자리: 엄마·아빠(몸이 있는 사진)와 여자아이는 걷는 주인공과 같은 크기, 토끼 등은 조금 작게 */
+  function placeGoal() {
+    var m = M.maze.current, tall = role === 'friend' || M.art.friendKind() === 'parents';
+    board.place(goal, m.goal.x, m.goal.y, tall ? 0.9 : 0.95, tall ? 1.35 : 1.24);
+  }
   /** 말풍선·안내 음성 문구 */
   function guideText() { return role === 'friend' ? M.art.seekGuide() : M.art.friendGuide(); }
 
@@ -119,7 +124,7 @@
     goal = document.createElement('div');
     goal.className = 'board-goal hop';
     goal.innerHTML = goalArt();
-    board.place(goal, maze.goal.x, maze.goal.y, 0.95, 1.24);
+    placeGoal();
     board.layer.appendChild(goal);
     extras.setup(maze, rules, player); // 문·열쇠·무당벌레·비눗방울 (주인공보다 아래 층)
     player.start(maze, role);
@@ -231,6 +236,7 @@
       if (params.resume && cur && goal && !(pc.x === cur.goal.x && pc.y === cur.goal.y)) {
         // 부모 설정에서 돌아옴: 하던 미로·모은 별 그대로, 친구·주인공 그림만 새로
         goal.innerHTML = goalArt();
+        placeGoal();
         player.resume();
         extras.resume();
         renderBubble();
