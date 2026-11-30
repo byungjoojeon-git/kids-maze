@@ -294,6 +294,69 @@
     g.mover = best;
   }
 
+  /** 열쇠와 문 규칙을 쓰는 판에서 부른다: 돌아가는 길로 문을 피해 갈 수 있으면, 피해 가는 통로를 덤불로 막아
+   *  "문을 지나야만 도착점에 갈 수 있게" 만든다. 모든 칸은 그대로 갈 수 있다.
+   *  방법: 모든 칸을 가장 가까운 정답 길 칸에 묶고(정답 길 칸에서 동시에 BFS), 문 앞쪽 묶음과 뒤쪽 묶음 사이의
+   *  통로 중 문이 아닌 것을 막는다. 각 묶음은 BFS 나무로 이어져 있어 안쪽은 끊기지 않는다.
+   *  열쇠가 문 뒤쪽 묶음에 있었으면 앞쪽 막다른 길로 옮긴다. 같은 미로면 늘 같은 결과. 돌려주는 값: 막은 통로 수 */
+  function sealDoor(g) {
+    var d = g.door;
+    if (!d || g.sealed) return 0;
+    g.sealed = true;
+    var goalI = g.idx(g.goal.x, g.goal.y);
+    if (bfs(g, g.start.x, g.start.y, d).dist[goalI] === -1) return 0; // 이미 문을 지나야만 감
+    var P = g.path, di = -1;
+    for (var i = 0; i + 1 < P.length; i++) {
+      if (P[i].x === d.x && P[i].y === d.y && P[i + 1].x === d.x2 && P[i + 1].y === d.y2) { di = i; break; }
+    }
+    if (di < 0) return 0;
+    var lab = new Int32Array(g.w * g.h).fill(-1), q = [];
+    P.forEach(function (c, k) { var j = g.idx(c.x, c.y); lab[j] = k; q.push(j); });
+    for (var head = 0; head < q.length; head++) {
+      var a = q[head], ax = a % g.w, ay = (a / g.w) | 0;
+      for (var t = 0; t < 4; t++) {
+        var dd = DIRS[t];
+        if (!g.canMove(ax, ay, dd)) continue;
+        var b = g.idx(ax + dd.dx, ay + dd.dy);
+        if (lab[b] !== -1) continue;
+        lab[b] = lab[a];
+        q.push(b);
+      }
+    }
+    var closed = 0;
+    for (var y = 0; y < g.h; y++) {
+      for (var x = 0; x < g.w; x++) {
+        for (t = 1; t <= 2; t++) { // 오른쪽·아래 통로만 보면 모든 통로를 한 번씩 본다
+          var e = DIRS[t];
+          if (!g.canMove(x, y, e) || crosses(d, x, y, x + e.dx, y + e.dy)) continue;
+          var s1 = lab[g.idx(x, y)] <= di, s2 = lab[g.idx(x + e.dx, y + e.dy)] <= di;
+          if (s1 === s2) continue;
+          g.walls[g.idx(x, y)] |= e.bit;
+          g.walls[g.idx(x + e.dx, y + e.dy)] |= e.opp;
+          closed++;
+        }
+      }
+    }
+    // 열쇠는 문을 지나지 않고 갈 수 있어야 한다
+    var dist = bfs(g, g.start.x, g.start.y, d).dist;
+    if (g.key && dist[g.idx(g.key.x, g.key.y)] === -1) {
+      var star = {}, onP = {}, ends = [];
+      (g.stars || []).forEach(function (s) { star[s.x + ',' + s.y] = 1; });
+      P.forEach(function (c) { onP[c.x + ',' + c.y] = 1; });
+      for (y = 0; y < g.h; y++) {
+        for (x = 0; x < g.w; x++) {
+          var dv = dist[g.idx(x, y)];
+          if (dv < 3 || star[x + ',' + y] || onP[x + ',' + y] || g.openCount(x, y) !== 1) continue;
+          ends.push({ x: x, y: y });
+        }
+      }
+      var key = ends.length ? ends[Math.floor(rng(g.seed ^ 0x9e3779b9)() * ends.length)] : null;
+      for (var j = Math.round(di / 2); j >= 2 && !key; j--) if (!star[P[j].x + ',' + P[j].y]) key = P[j];
+      g.key = key ? { x: key.x, y: key.y } : { x: P[1].x, y: P[1].y };
+    }
+    return closed;
+  }
+
   /** 길 위의 별: 크기의 절반쯤(6×6 → 3개, 12×12 → 6개).
    *  절반은 정답 길에 고르게(따라가면 자연스럽게 모임), 나머지는 막다른 길 끝(둘러보면 찾음).
    *  출발점 바로 옆·도착점에는 두지 않고, 별끼리는 붙지 않게 한다. */
@@ -368,7 +431,7 @@
 
   M.maze = {
     N: N, E: E, S: S, W: W, DIRS: DIRS,
-    rng: rng, generate: generate, pick: pick, newSeed: newSeed,
+    rng: rng, generate: generate, pick: pick, newSeed: newSeed, sealDoor: sealDoor,
     /** 칸 (x,y)에서 각 칸까지 걸음 수 (Int32Array, 갈 수 없으면 -1) */
     distances: function (g, x, y) { return bfs(g, x, y).dist; }
   };

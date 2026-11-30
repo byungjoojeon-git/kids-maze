@@ -107,6 +107,9 @@
       loops: Q.loops != null ? parseFloat(Q.loops) : d.maze.loops,
       target: Q.target != null ? parseFloat(Q.target) : 0.5
     });
+    rules = activeRules(size);
+    // 열쇠와 문: 돌아가는 길로 문을 피해 가지 못하게 그 통로를 덤불로 막는다 (같은 미로면 늘 같게)
+    if (rules.key && maze.door) M.maze.sealDoor(maze);
     M.maze.current = maze;
     arriving = false;
     board.render(maze);
@@ -118,7 +121,6 @@
     goal.innerHTML = goalArt();
     board.place(goal, maze.goal.x, maze.goal.y, 0.95, 1.24);
     board.layer.appendChild(goal);
-    rules = activeRules(size);
     extras.setup(maze, rules, player); // 문·열쇠·무당벌레·비눗방울 (주인공보다 아래 층)
     player.start(maze, role);
     renderBubble();
