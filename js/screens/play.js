@@ -45,9 +45,9 @@
   }
   /** 도착점에서 기다리는 쪽 그림: 아이가 걸으면 친구, 친구가 걸으면 여자아이 */
   function goalArt() { return role === 'friend' ? M.art.hero({}) : M.art.friend(); }
-  /** 도착점 그림 자리: 엄마(몸이 있는 사진)와 여자아이는 걷는 주인공과 같은 크기, 토끼 등은 조금 작게 */
+  /** 도착점 그림 자리: 엄마·아빠(몸이 있는 사진)와 여자아이는 걷는 주인공과 같은 크기, 토끼 등은 조금 작게 */
   function placeGoal() {
-    var m = M.maze.current, tall = role === 'friend' || M.art.friendKind() === 'mom';
+    var m = M.maze.current, k = M.art.friendKind(), tall = role === 'friend' || k === 'mom' || k === 'dad';
     board.place(goal, m.goal.x, m.goal.y, tall ? 0.9 : 0.95, tall ? 1.35 : 1.24);
   }
   /** 말풍선·안내 음성 문구 */

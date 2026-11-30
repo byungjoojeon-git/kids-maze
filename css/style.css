@@ -422,23 +422,23 @@ label.btn { -webkit-user-select: none; user-select: none; }
 /* 도착 친구: 그림 한 장(곰돌이·케이크) / 엄마 사진 */
 .rig.friend-pic { aspect-ratio: 10 / 13; }
 .rig.friend-pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-/* 엄마: 둥근 얼굴 사진 머리 + 분홍 원피스 몸 (여자아이와 같은 2:3) */
-.rig.mom { aspect-ratio: 2 / 3; }
-.rig.mom .pp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.rig.mom .pp-arm-l { transform-origin: 64px 168px; }
-.rig.mom .pp-arm-r { transform-origin: 136px 168px; }
-.rig.mom .pp-bodies { transform-origin: 100px 236px; animation: ppBreath 2.6s ease-in-out infinite; }
-.rig.mom.cheer .pp-arm-l { animation: ppWaveL .45s ease-in-out infinite alternate; }
-.rig.mom.cheer .pp-arm-r { animation: ppWaveR .45s ease-in-out infinite alternate; }
-.rig.mom.cheer .pp-heart { transform-origin: 100px 195px; animation: wiggle .6s ease-in-out infinite; }
-.hero-squash[data-act="walk"] .rig.mom .pp-leg-a { animation: ppStep .4s ease-in-out infinite; }
-.hero-squash[data-act="walk"] .rig.mom .pp-leg-b { animation: ppStep .4s ease-in-out -.2s infinite; }
+/* 엄마·아빠(.pp): 둥근 얼굴 사진 머리 + 몸 (여자아이와 같은 2:3). 엄마는 분홍 원피스, 아빠는 왕자님 옷 */
+.rig.pp { aspect-ratio: 2 / 3; }
+.rig.pp .pp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rig.pp .pp-arm-l { transform-origin: 64px 168px; }
+.rig.pp .pp-arm-r { transform-origin: 136px 168px; }
+.rig.pp .pp-bodies { transform-origin: 100px 236px; animation: ppBreath 2.6s ease-in-out infinite; }
+.rig.pp.cheer .pp-arm-l { animation: ppWaveL .45s ease-in-out infinite alternate; }
+.rig.pp.cheer .pp-arm-r { animation: ppWaveR .45s ease-in-out infinite alternate; }
+.rig.pp.cheer .pp-heart { transform-origin: 100px 195px; animation: wiggle .6s ease-in-out infinite; }
+.hero-squash[data-act="walk"] .rig.pp .pp-leg-a { animation: ppStep .4s ease-in-out infinite; }
+.hero-squash[data-act="walk"] .rig.pp .pp-leg-b { animation: ppStep .4s ease-in-out -.2s infinite; }
 @keyframes ppBreath { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.02); } }
 @keyframes ppWaveL { from { transform: rotate(84deg); } to { transform: rotate(112deg); } }
 @keyframes ppWaveR { from { transform: rotate(-84deg); } to { transform: rotate(-112deg); } }
 @keyframes ppStep { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-/* 축하 화면: 엄마는 여자아이와 같은 크기 */
-.yay-rabbit:has(.rig.mom) { left: 800px; top: 220px; width: 280px; height: 420px; }
+/* 축하 화면: 엄마·아빠는 여자아이와 같은 크기 */
+.yay-rabbit:has(.rig.pp) { left: 800px; top: 220px; width: 280px; height: 420px; }
 
 /* 사진 맞추기 창 */
 .crop-layer { position: fixed; inset: 0; z-index: 40; background: rgba(20, 38, 66, .72); animation: fadeIn .2s ease-out; touch-action: none; }

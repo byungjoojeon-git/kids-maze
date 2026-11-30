@@ -29,18 +29,18 @@
   function rabbit(opts) { return M.rig.rabbit(opts); }
 
   /* ---------- 도착 친구 (부모 설정 friend) ----------
-   * rabbit 토끼 인형 / bear 곰돌이 / cake 생일 케이크 / mom 엄마 사진(+ 몸). 아빠는 다음에 따로.
+   * rabbit 토끼 인형 / bear 곰돌이 / cake 생일 케이크 / mom 엄마 사진(+ 몸) / dad 아빠 사진(+ 왕자님 옷).
    * 곰돌이·케이크는 그림 파일이 생기면 FRIEND_ART에 이름을 넣는다(없으면 고를 수 없음). */
   var FRIEND_ART = { bear: null, cake: null }; // 예: bear: 'bear.png' (assets/characters/)
-  var FRIEND_NAME = { rabbit: '토끼', bear: '곰돌이', cake: '케이크', mom: '엄마' };
+  var FRIEND_NAME = { rabbit: '토끼', bear: '곰돌이', cake: '케이크', mom: '엄마', dad: '아빠' };
   var FRIEND_GUIDE = {
     rabbit: ['토끼한테', '가 보자!'], bear: ['곰돌이한테', '가 보자!'],
-    cake: ['케이크', '먹으러 가자!'], mom: ['엄마한테', '가 보자!']
+    cake: ['케이크', '먹으러 가자!'], mom: ['엄마한테', '가 보자!'], dad: ['아빠한테', '가 보자!']
   };
   /** 이 친구를 지금 고를 수 있나 (그림·사진이 있나) */
   function friendReady(kind) {
     if (kind === 'rabbit') return true;
-    if (kind === 'mom') return !!(M.media && M.media.has('mom'));
+    if (PEOPLE[kind]) return !!(M.media && M.media.has(kind));
     return !!FRIEND_ART[kind];
   }
   /** 지금 도착 친구 (고를 수 없는 상태면 토끼) */
@@ -48,37 +48,63 @@
     var k = M.store.data.friend;
     return friendReady(k) ? k : 'rabbit';
   }
-  /** 엄마: 둥근 얼굴 사진을 머리로, 그 아래 분홍 원피스 몸. 여자아이와 같은 2:3 비율·같은 크기.
-   *  만세 때 두 팔을 들어 흔들고, 걸을 때는 다리를 번갈아 든다(css/style.css .pp-*).
-   *  아빠도 같은 틀에 옷만 바꿔 붙일 수 있게 만든다(다음에 추가). */
-  var ppId = 0;
-  function momBody(url) {
-    var id = 'ppclip' + (++ppId), O = C.navy, SK = '#ffd9c2', DRESS = '#ff8fa3';
+  /** 엄마·아빠: 둥근 얼굴 사진을 머리로, 그 아래 몸. 여자아이와 같은 2:3 비율·같은 크기.
+   *  만세 때 두 팔을 들어 흔들고, 걸을 때는 다리를 번갈아 든다(css/style.css .rig.pp .pp-*).
+   *  엄마는 분홍 원피스, 아빠는 파란 왕자님 옷(금 견장·단추·허리띠, 흰 어깨띠, 별 훈장). */
+  var ppId = 0, PEOPLE = { mom: 1, dad: 1 };
+  function personBody(kind, url) {
+    var id = 'ppclip' + (++ppId), O = C.navy, SK = '#ffd9c2';
+    var GOLD = '#ffc93c', GOLDD = '#e0a100', JACKET = '#3f6fd8', DRESS = '#ff8fa3';
+    var dad = kind === 'dad', SLEEVE = dad ? JACKET : DRESS;
     var line = ' stroke="' + O + '" stroke-width="4" stroke-linejoin="round"';
     function arm(cls, x1, y1, x2, y2) {
+      var f = dad ? 0.72 : 0.4, mx = x1 + (x2 - x1) * f, my = y1 + (y2 - y1) * f;
       return '<g class="' + cls + '">' +
         '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="' + O + '" stroke-width="22" stroke-linecap="round"/>' +
         '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="' + SK + '" stroke-width="14" stroke-linecap="round"/>' +
-        '<path d="M' + x1 + ' ' + y1 + 'L' + (x1 + (x2 - x1) * 0.4) + ' ' + (y1 + (y2 - y1) * 0.4) + '" stroke="' + DRESS + '" stroke-width="15" stroke-linecap="round"/>' +
+        '<path d="M' + x1 + ' ' + y1 + 'L' + mx + ' ' + my + '" stroke="' + SLEEVE + '" stroke-width="15" stroke-linecap="round"/>' +
+        (dad ? '<circle cx="' + mx + '" cy="' + my + '" r="8" fill="' + GOLD + '"/>' : '') + // 금 소매 끝
         '</g>';
     }
     function leg(cls, x) {
+      if (dad) { // 흰 바지 + 진한 장화 + 금 띠
+        return '<g class="' + cls + '"><rect x="' + x + '" y="226" width="19" height="40" rx="8"' + line + ' fill="#fff"/>' +
+          '<path d="M' + (x - 3) + ' 254 h25 v18 q0 8 -8 8 h-17 q-8 0 -8 -8 z" fill="#3a2a3f"' + line + '/>' +
+          '<rect x="' + (x - 3) + '" y="252" width="25" height="6" rx="3" fill="' + GOLD + '"/></g>';
+      }
       return '<g class="' + cls + '"><rect x="' + x + '" y="228" width="19" height="42" rx="9"' + line + ' fill="' + SK + '"/>' +
         '<ellipse cx="' + (x + 9) + '" cy="273" rx="14" ry="9"' + line + ' fill="' + C.coral + '"/></g>';
+    }
+    var body;
+    if (dad) {
+      body =
+        '<path d="M64 152 Q100 136 136 152 L148 236 Q100 246 52 236 Z"' + line + ' fill="' + JACKET + '"/>' +
+        '<path d="M70 156 L140 230 L128 236 L60 166 Z" fill="#fff" opacity=".95"/>' + // 흰 어깨띠
+        '<path d="M86 148 L100 166 L114 148" fill="#fff"' + line + '/>' +             // 흰 깃
+        '<circle cx="100" cy="180" r="4.5" fill="' + GOLD + '" stroke="' + GOLDD + '" stroke-width="1.5"/>' +
+        '<circle cx="100" cy="196" r="4.5" fill="' + GOLD + '" stroke="' + GOLDD + '" stroke-width="1.5"/>' +
+        '<circle cx="100" cy="212" r="4.5" fill="' + GOLD + '" stroke="' + GOLDD + '" stroke-width="1.5"/>' +
+        '<rect x="54" y="224" width="92" height="9" rx="4" fill="' + GOLD + '" stroke="' + GOLDD + '" stroke-width="2"/>';
+      [62, 138].forEach(function (x) { // 금 견장 + 술
+        body += '<ellipse cx="' + x + '" cy="156" rx="17" ry="8" fill="' + GOLD + '"' + line + '/>';
+        for (var i = -12; i <= 12; i += 6) body += '<path d="M' + (x + i) + ' 162 v8" stroke="' + GOLDD + '" stroke-width="3" stroke-linecap="round"/>';
+      });
+      body += '<path class="pp-heart" d="M120 182 l3 7 7 0 -5.5 4.5 2 7 -6.5 -4 -6.5 4 2 -7 -5.5 -4.5 7 0z" fill="' + GOLD + '" stroke="' + GOLDD + '" stroke-width="1.2"/>'; // 별 훈장
+    } else {
+      // 분홍 원피스 + 흰 깃 + 물방울 + 하트 주머니
+      body =
+        '<path d="M64 152 Q100 136 136 152 L162 238 Q100 256 38 238 Z"' + line + ' fill="' + DRESS + '"/>' +
+        '<path d="M80 150 Q100 164 120 150" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+        '<path d="M48 218 Q100 232 152 218" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>' +
+        '<circle cx="70" cy="196" r="4.5" fill="#fff" opacity=".85"/><circle cx="128" cy="200" r="4.5" fill="#fff" opacity=".85"/>' +
+        '<circle cx="62" cy="230" r="4.5" fill="#fff" opacity=".85"/><circle cx="100" cy="236" r="4.5" fill="#fff" opacity=".85"/><circle cx="138" cy="230" r="4.5" fill="#fff" opacity=".85"/>' +
+        '<path class="pp-heart" d="M100 206 C88 198 88 186 94 184 C97 183 100 186 100 188 C100 186 103 183 106 184 C112 186 112 198 100 206 Z" fill="' + C.coral + '" stroke="#fff" stroke-width="3"/>';
     }
     return '<svg class="pp-svg" viewBox="0 0 200 300" aria-hidden="true">' +
       '<defs><clipPath id="' + id + '"><circle cx="100" cy="86" r="71"/></clipPath></defs>' +
       leg('pp-leg-a', 74) + leg('pp-leg-b', 107) +
       arm('pp-arm-l', 64, 168, 38, 224) + arm('pp-arm-r', 136, 168, 162, 224) +
-      '<g class="pp-bodies">' +
-      // 분홍 원피스 + 흰 깃 + 물방울 + 하트 주머니
-      '<path d="M64 152 Q100 136 136 152 L162 238 Q100 256 38 238 Z"' + line + ' fill="' + DRESS + '"/>' +
-      '<path d="M80 150 Q100 164 120 150" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>' +
-      '<path d="M48 218 Q100 232 152 218" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>' +
-      '<circle cx="70" cy="196" r="4.5" fill="#fff" opacity=".85"/><circle cx="128" cy="200" r="4.5" fill="#fff" opacity=".85"/>' +
-      '<circle cx="62" cy="230" r="4.5" fill="#fff" opacity=".85"/><circle cx="100" cy="236" r="4.5" fill="#fff" opacity=".85"/><circle cx="138" cy="230" r="4.5" fill="#fff" opacity=".85"/>' +
-      '<path class="pp-heart" d="M100 206 C88 198 88 186 94 184 C97 183 100 186 100 188 C100 186 103 183 106 184 C112 186 112 198 100 206 Z" fill="' + C.coral + '" stroke="#fff" stroke-width="3"/>' +
-      '</g>' +
+      '<g class="pp-bodies">' + body + '</g>' +
       // 머리: 둥근 사진 + 흰 테두리 + 코랄 테두리
       '<circle cx="100" cy="86" r="80" fill="#fff" stroke="' + C.coral + '" stroke-width="7"/>' +
       '<image href="' + url + '" x="29" y="15" width="142" height="142" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + id + ')"/>' +
@@ -88,9 +114,9 @@
   function friend(opts) {
     opts = opts || {};
     var kind = opts.kind || friendKind();
-    if (kind === 'mom' && friendReady('mom')) {
-      return '<div class="rig friend-pic mom' + (opts.pose === 'cheer' ? ' cheer' : '') + '">' +
-        momBody(M.media.url('mom')) + '</div>';
+    if (PEOPLE[kind] && friendReady(kind)) {
+      return '<div class="rig friend-pic pp ' + kind + (opts.pose === 'cheer' ? ' cheer' : '') + '">' +
+        personBody(kind, M.media.url(kind)) + '</div>';
     }
     if ((kind === 'bear' || kind === 'cake') && FRIEND_ART[kind]) {
       return '<div class="rig friend-pic ' + kind + (opts.pose === 'cheer' ? ' cheer' : '') + '">' +
@@ -102,8 +128,8 @@
   function friendGuide() { return FRIEND_GUIDE[friendKind()]; }
 
   /* ---------- 친구가 아이를 찾아오는 판 (부모 설정 who) ----------
-   * 아이가 친구(토끼·엄마 사진 등)를 끌고 가서, 기다리는 여자아이(주인공)를 찾는다. */
-  var FRIEND_SUBJ = { rabbit: '토끼가', bear: '곰돌이가', cake: '케이크가', mom: '엄마가' };
+   * 아이가 친구(토끼·엄마·아빠 사진 등)를 끌고 가서, 기다리는 여자아이(주인공)를 찾는다. */
+  var FRIEND_SUBJ = { rabbit: '토끼가', bear: '곰돌이가', cake: '케이크가', mom: '엄마가', dad: '아빠가' };
   /** 친구가 찾아오는 판의 안내 문구: ['토끼가', '서윤이 찾으러 가자!'] */
   function seekGuide() {
     var name = (M.store.data.name || '').trim();
