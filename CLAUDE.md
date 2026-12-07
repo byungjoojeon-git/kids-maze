@@ -99,7 +99,7 @@ js/level.js             M.level — 8-4 자동 난이도(꼭 필요한 걸음 �
 sw.js                   서비스 워커 — 오프라인 실행
 js/screens/*.js         화면별 로직 (start, play, celebrate, settings)
 js/app.js               M.app — 화면 전환, 배율 맞추기, 제스처 차단
-tools/make-icons.ps1    앱 아이콘 PNG 생성 (Windows PowerShell)
+tools/make-icons.ps1    앱 아이콘 PNG 생성 (Windows PowerShell) — 미로판 + 출발점 주인공 얼굴·도착점 토끼 얼굴 동그라미(부모님이 고른 시안 D)
 tools/serve.ps1         로컬 확인용 정적 서버 (localhost:8080)
 tools/make-bgm.py       배경 음악 작곡·렌더링 (Python, FluidSynth). `python3 tools/make-bgm.py 출력폴더 harp`
 tools/cut-parts.ps1     부품 시트 PNG를 부위별 투명 PNG로 자르기 (+ 사진용 얼굴 구멍)
@@ -119,7 +119,7 @@ assets/icons, assets/audio (bgm-waltz.m4a)
   - [x] 무대 배율 맞추기, 제스처·확대·선택 차단, 세로 화면 안내
   - [x] 시작 / 플레이(임시 미로판) / 축하(색종이) / 부모 설정(2초 길게 누르기) 화면과 전환
   - [x] 안전한 저장, 이름 입력과 아/야 조사, 진행 점 5개, 스티커 줄(임시 보상)
-  - [x] 앱 아이콘, manifest, `.nojekyll`
+  - [x] 앱 아이콘, manifest, `.nojekyll` (아이콘은 나중에 시안 D로 바꿈. 홈 화면 아이콘은 추가할 때 저장되므로 바꾼 뒤에는 지우고 다시 추가해야 함 — 지우면 기기에 저장된 사진·설정도 지워짐)
   - [x] GitHub 저장소 생성·푸시·Pages 켜기 — https://github.com/byungjoojeon-git/kids-maze → https://byungjoojeon-git.github.io/kids-maze/
   - [x] 오프라인 실행 (서비스 워커) — 서버를 끈 상태에서 앱·미로·글꼴이 뜨는 것 확인
 - [x] 2단계: 미로 생성 (Prim/Kruskal, BFS 도착점, 난이도 점수)과 그리기
@@ -193,7 +193,6 @@ assets/icons, assets/audio (bgm-waltz.m4a)
   - [x] 자동 검사: 미로 1260개 문·열쇠·무당벌레 자리 규칙(열쇠는 문 없이 갈 수 있음, 별과 안 겹침, 무당벌레는 곧은 칸)·재현성, 문 밀기→열쇠→문 열림→잠긴 도착점→마지막 별→도착, 무당벌레 건너는 중 막힘·서 있으면 기다림, 난이도 올림·내림·한 번 더·수동 크기, 설정 탭, 콘솔 오류 없음
 
 ### 임시로 들어간 것 (다음 단계에서 교체)
-- 앱 아이콘은 아직 예전 그림(make-icons.ps1). 원하면 새 캐릭터로 바꾼다.
 - 미리보기 창이 가려지면 requestAnimationFrame이 멈춰 이동 검사가 안 된다. 검사할 때는 `requestAnimationFrame`을 setTimeout으로 바꿔서 돌린다(아이패드와 무관).
 
 ### 시험용 주소 옵션 (부모·개발용)
